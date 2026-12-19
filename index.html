@@ -99,11 +99,13 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
 <div id="acct" hidden>
   <div id="acout"><p style="margin:0 0 8px">Sign in to keep your progress on all your devices.</p>
     <button id="gsi" class="btn" style="width:100%;margin-bottom:10px">Continue with Google</button>
+    <input type="text" id="anm" placeholder="Your name (for a new account)" autocomplete="given-name">
     <input type="text" id="aem" placeholder="Email" autocomplete="email" inputmode="email">
     <input type="password" id="apw" placeholder="Password (6+ characters)" autocomplete="current-password" style="font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--pane);color:var(--ink)">
     <div class="row" style="margin-top:8px"><button id="ain" class="btn">Sign in</button><button id="aup" class="btn">Create account</button></div></div>
   <div id="acin" hidden><p style="margin:0 0 8px">Signed in as <b id="awho"></b>. Counts, history, streak, targets and your own zikr sync across devices. Taught voices stay on each device.</p>
-    <div class="row"><button id="aout" class="btn">Sign out</button><button id="aclose" class="btn">Close</button></div></div>
+    <label>Name <input type="text" id="anm2" autocomplete="given-name"></label>
+    <div class="row"><button id="asave" class="btn">Save name</button><button id="aout" class="btn">Sign out</button><button id="aclose" class="btn">Close</button></div></div>
   <p id="aerr" class="note" style="color:var(--acc)"></p>
 </div>
 <button id="sugg" hidden></button>
@@ -188,7 +190,7 @@ const taught=()=>Object.keys(TP).filter(k=>DH.find(d=>d.k===k));
 
 // theme and greeting by time of day
 function theme(){const h=new Date().getHours();document.body.dataset.t=h>=5&&h<10?'dawn':h>=10&&h<17?'day':'night';
-  $('greet').textContent=h<5?'Peaceful night':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const nm=ls.g('name','');$('greet').textContent=(h<5?'Peaceful night':h<12?'Good morning':h<17?'Good afternoon':'Good evening')+(nm?', '+nm:'');
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim()}
 // a gentle suggestion that fits the moment
 function suggest(){const h=new Date().getHours(),b=$('sugg');let k,why;
@@ -336,7 +338,8 @@ async function fbInit(){
   try{await loadJs(V+'firebase-app-compat.js');await loadJs(V+'firebase-auth-compat.js');await loadJs(V+'firebase-firestore-compat.js')}catch(e){$('acctb').textContent='☁ Offline';return}
   firebase.initializeApp(FB);
   firebase.auth().onAuthStateChanged(u=>{fbU=u;if(fbDoc){fbDoc();fbDoc=null}
-    $('acout').hidden=!!u;$('acin').hidden=!u;$('awho').textContent=u?(u.email||u.displayName||'you'):'';$('acctb').textContent=u?'☁ Synced':'☁ Sign in';
+    $('acout').hidden=!!u;$('acin').hidden=!u;$('awho').textContent=u?(u.email||u.displayName||'you'):'';
+    if(u){const nm=(u.displayName||'').trim().split(/\s+/)[0]||ls.g('name','');ls.s('name',nm);$('anm2').value=nm;theme()}$('acctb').textContent=u?'☁ Synced':'☁ Sign in';
     if(u){$('acct').hidden=true;fbDoc=ref().onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;pull(sn.data()||{})},()=>{});zq(0)}});
 }
 const ref=()=>firebase.firestore().collection('users').doc(fbU.uid);
@@ -355,8 +358,10 @@ $('acctb').onclick=()=>{$('acct').hidden=!$('acct').hidden;$('aerr').textContent
 $('aclose').onclick=()=>{$('acct').hidden=true};
 $('gsi').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(aerr);
 $('ain').onclick=()=>firebase.auth().signInWithEmailAndPassword($('aem').value.trim(),$('apw').value).catch(aerr);
-$('aup').onclick=()=>firebase.auth().createUserWithEmailAndPassword($('aem').value.trim(),$('apw').value).catch(aerr);
-$('aout').onclick=()=>{firebase.auth().signOut();RD={};draw()};
+$('aup').onclick=()=>{const nm=$('anm').value.trim();if(!nm){$('aerr').textContent='Please type your name first.';return}
+  firebase.auth().createUserWithEmailAndPassword($('aem').value.trim(),$('apw').value).then(c=>c.user.updateProfile({displayName:nm}).then(()=>{ls.s('name',nm);$('anm2').value=nm;theme()})).catch(aerr)};
+$('asave').onclick=()=>{const nm=$('anm2').value.trim();if(!nm||!fbU)return;fbU.updateProfile({displayName:nm}).then(()=>{ls.s('name',nm);theme();$('aerr').textContent='Saved.'}).catch(aerr)};
+$('aout').onclick=()=>{firebase.auth().signOut();RD={};ls.s('name','');theme();draw()};
 addEventListener('online',()=>window.zq&&zq(0));
 theme();draw();fbInit();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
