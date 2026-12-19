@@ -84,6 +84,8 @@ input[type=text],select{font:inherit;font-size:16px;min-height:44px;padding:0 12
 p.note{color:var(--mute);font-size:13px;margin:8px 0}
 #perm{background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 0;text-align:center}
 #addf{margin-top:10px;background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+#acctb{cursor:pointer}#acct{margin-top:10px;background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+#acct input{width:100%;margin:4px 0}
 footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -92,8 +94,18 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
 <main>
 <header>
   <div><h1 class="serif">Zikir</h1><p id="greet"></p></div>
-  <div class="pills"><span class="pill">Today <b id="today">0</b></span><span class="pill" id="strk" hidden>🔥 <b id="strkn">0</b></span></div>
+  <div class="pills"><span class="pill">Today <b id="today">0</b></span><span class="pill" id="strk" hidden>🔥 <b id="strkn">0</b></span><button class="pill" id="acctb" hidden>☁ Sign in</button></div>
 </header>
+<div id="acct" hidden>
+  <div id="acout"><p style="margin:0 0 8px">Sign in to keep your progress on all your devices.</p>
+    <button id="gsi" class="btn" style="width:100%;margin-bottom:10px">Continue with Google</button>
+    <input type="text" id="aem" placeholder="Email" autocomplete="email" inputmode="email">
+    <input type="password" id="apw" placeholder="Password (6+ characters)" autocomplete="current-password" style="font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--pane);color:var(--ink)">
+    <div class="row" style="margin-top:8px"><button id="ain" class="btn">Sign in</button><button id="aup" class="btn">Create account</button></div></div>
+  <div id="acin" hidden><p style="margin:0 0 8px">Signed in as <b id="awho"></b>. Counts, history, streak, targets and your own zikr sync across devices. Taught voices stay on each device.</p>
+    <div class="row"><button id="aout" class="btn">Sign out</button><button id="aclose" class="btn">Close</button></div></div>
+  <p id="aerr" class="note" style="color:var(--acc)"></p>
+</div>
 <button id="sugg" hidden></button>
 
 <div id="perm"><p style="margin:0 0 10px">Zikir listens through your microphone to count for you. Nothing is recorded or sent anywhere.</p><button id="allow" class="btn" style="background:var(--deep);color:var(--bg);border:0;font-weight:600">Allow microphone</button><p id="pinfo" class="note"></p></div>
@@ -162,9 +174,11 @@ const DH=[{k:'sub',n:'SubhanAllah',a:'سُبْحَانَ ٱللَّٰهِ',t:33}
 const CU=(()=>{try{return JSON.parse(localStorage.getItem('zr.custom'))||[]}catch(e){return[]}})();DH.push(...CU);
 const TG=[33,34,100,500,1000];const tgs=(()=>{try{return JSON.parse(localStorage.getItem('zr.tg'))||{}}catch(e){return{}}})();for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];
 const SEQ=['sub','ham','akb'];
+// Firebase project settings (from Firebase console → Project settings → Your apps). Empty = sync off.
+const FB={apiKey:'AIzaSyAb1btUN1souOtILY7QRx-q1nNemZ3D9IA',authDomain:'zikir-8ec63.firebaseapp.com',projectId:'zikir-8ec63',appId:'1:691932876136:web:af2f090d15a0e2b52adadd'};
 let TP=(()=>{try{return JSON.parse(localStorage.getItem('zr.tpl'))||{}}catch(e){return{}}})(); // k -> [{f,ms}]
 const $=i=>document.getElementById(i);
-const ls={g(k,d){try{const v=localStorage.getItem('zr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem('zr.'+k,JSON.stringify(v))}catch(e){}}};
+const ls={g(k,d){try{const v=localStorage.getItem('zr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){if(k==='s')v.at=Date.now();try{localStorage.setItem('zr.'+k,JSON.stringify(v))}catch(e){}if(['s','tg','t','h','custom'].includes(k))window.zq&&zq()}};
 const ymd=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 let S=ls.g('s',{focus:'sub',c:{},mode:'seq'});
 let T=ls.g('t',{d:ymd(),n:0});if(T.d!==ymd())T={d:ymd(),n:0};
@@ -201,7 +215,9 @@ function add(n){
   ls.s('s',S);ls.s('t',T);saveH();draw();
 }
 function saveH(){const keys=Object.keys(H).sort((a,b)=>new Date(a)-new Date(b));while(keys.length>60)delete H[keys.shift()];ls.s('h',H)}
-function streak(){let n=0;const d=new Date();if(!(H[ymd(d)]>0))d.setDate(d.getDate()-1);while(H[ymd(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
+let RD={},DEV=ls.g('dev',null);if(!DEV){DEV=Math.random().toString(36).slice(2,10);ls.s('dev',DEV)}
+const all=d=>{let n=H[d]||0;const o=RD[d]||{};for(const k in o)if(k!==DEV)n+=o[k]||0;return n};   // every device's count for that day
+function streak(){let n=0;const d=new Date();if(!(all(ymd(d))>0))d.setDate(d.getDate()-1);while(all(ymd(d))>0){n++;d.setDate(d.getDate()-1)}return n}
 const MH={seq:'SubhanAllah 33 · Alhamdulillah 33 · Allahu Akbar 34, moves on by itself',one:'Everything you say counts for the zikir you picked',auto:''};
 function draw(){
   const D=DH.find(d=>d.k===S.focus)||DH[0],n=S.c[D.k]||0,lab=D.a||D.n;
@@ -212,9 +228,9 @@ function draw(){
   const tn=taught().length;
   $('modeh').textContent=S.mode==='auto'?(tn<2?'Teach at least 2 zikr below first ('+tn+' taught so far)':'Listening for '+tn+' taught zikr · it switches by itself'):MH[S.mode];
   $('chips').innerHTML=DH.map(d=>{const c=S.c[d.k]||0;return `<button class="z ${d.k===S.focus?'f':''}" data-k="${d.k}"><span class="n">${escH(d.n.length>48?d.n.slice(0,46)+'…':d.n)}</span><span class="a ar">${escH(d.a||'')}</span><small>${c} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · <span class="mic">🎙 taught</span>':''}</small><i class="bar" style="width:${Math.min(100,c/d.t*100)}%"></i></button>`}).join('')+'<button class="z" id="addz"><span class="n">+ Add your own</span><small>Any zikir or dua</small></button>';
-  $('today').textContent=T.n;const sk=streak();$('strk').hidden=sk<2;$('strkn').textContent=sk;
-  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}const mx=Math.max(33,...days.map(d=>H[ymd(d)]||0));
-  $('week').innerHTML=days.map((d,i)=>`<div class="${i==6?'t':''}" title="${H[ymd(d)]||0}"><i style="height:${(H[ymd(d)]||0)/mx*62}px"></i><span>${'SMTWTFS'[d.getDay()]}</span></div>`).join('');
+  $('today').textContent=all(T.d);const sk=streak();$('strk').hidden=sk<2;$('strkn').textContent=sk;
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}const mx=Math.max(33,...days.map(d=>all(ymd(d))));
+  $('week').innerHTML=days.map((d,i)=>`<div class="${i==6?'t':''}" title="${all(ymd(d))}"><i style="height:${all(ymd(d))/mx*62}px"></i><span>${'SMTWTFS'[d.getDay()]}</span></div>`).join('');
   $('gapv').textContent=$('gap').value+' ms';$('durv').textContent=($('dur').value/1000).toFixed(2)+' s';
   suggest();
 }
@@ -231,7 +247,7 @@ $('chips').onclick=e=>{
     last=null;S.focus=to;ls.s('s',S);draw();return}
   if(b){S.focus=b.dataset.k;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.mode='one';ls.s('s',S);draw();scrollTo({top:0,behavior:'smooth'})}};
 $('seg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.focus='sub';ls.s('s',S);say('');draw()};
-$('zsave').onclick=()=>{const n=$('zn').value.trim();if(!n)return;const d={k:'c'+Date.now(),n,a:$('za').value.trim(),t:+$('zt').value||100};CU.push(d);DH.push(d);localStorage.setItem('zr.custom',JSON.stringify(CU));S.focus=d.k;ls.s('s',S);$('zn').value=$('za').value='';$('addf').hidden=true;draw()};
+$('zsave').onclick=()=>{const n=$('zn').value.trim();if(!n)return;const d={k:'c'+Date.now(),n,a:$('za').value.trim(),t:+$('zt').value||100};CU.push(d);DH.push(d);ls.s('custom',CU);S.focus=d.k;ls.s('s',S);$('zn').value=$('za').value='';$('addf').hidden=true;draw()};
 $('zcancel').onclick=()=>{$('addf').hidden=true};
 $('ring').onclick=()=>{wake();add(1)};$('plus').onclick=()=>{wake();add(1)};$('undo').onclick=()=>{if(last&&Date.now()-last.t<6000){unlearn(last.k,last.smp);last=null}add(-1)};
 $('reset').onclick=()=>{S.c={};S.focus=S.mode==='seq'?'sub':S.focus;ls.s('s',S);say('New round. Bismillah.');draw()};
@@ -311,7 +327,38 @@ function endTch(){const D=DH.find(d=>d.k===tch.k);TP[tch.k]=tch.l;tch=null;saveT
   say('Learned '+D.n.split(',')[0]+'. '+(n<2?'Now pick another zikir and teach it too.':'Auto detect is on with '+n+' zikr.'));draw()}
 function endCal(){const a=cal.slice().sort((x,y)=>x-y),m=a[2];cal=null;$('dur').value=Math.round(Math.min(2500,Math.max(300,m))/50)*50;ls.s('dur',$('dur').value);draw();say('Got your pace: '+(m/1000).toFixed(2)+' s per phrase.')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){stop();say('Paused when you left the screen. Tap Start to continue.')}else if(!document.hidden){theme();const d=ymd();if(T.d!==d){T={d,n:0};ls.s('t',T)}draw()}});
-theme();draw();
+// ---- account sync (Firebase). Local storage stays the source; the cloud copy follows it.
+let fbU=null,fbDoc=null,qT=0;
+const loadJs=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+const V='https://www.gstatic.com/firebasejs/10.14.1/';
+async function fbInit(){
+  if(!FB.apiKey)return;$('acctb').hidden=false;
+  try{await loadJs(V+'firebase-app-compat.js');await loadJs(V+'firebase-auth-compat.js');await loadJs(V+'firebase-firestore-compat.js')}catch(e){$('acctb').textContent='☁ Offline';return}
+  firebase.initializeApp(FB);
+  firebase.auth().onAuthStateChanged(u=>{fbU=u;if(fbDoc){fbDoc();fbDoc=null}
+    $('acout').hidden=!!u;$('acin').hidden=!u;$('awho').textContent=u?(u.email||u.displayName||'you'):'';$('acctb').textContent=u?'☁ Synced':'☁ Sign in';
+    if(u){$('acct').hidden=true;fbDoc=ref().onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;pull(sn.data()||{})},()=>{});zq(0)}});
+}
+const ref=()=>firebase.firestore().collection('users').doc(fbU.uid);
+function pull(r){
+  RD=r.days||{};
+  if(r.s&&(!S.at||r.s.at>S.at)){S=Object.assign({c:{}},r.s);try{localStorage.setItem('zr.s',JSON.stringify(S))}catch(e){}}
+  if(r.tg){Object.assign(tgs,r.tg);for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];try{localStorage.setItem('zr.tg',JSON.stringify(tgs))}catch(e){}}
+  for(const d of r.custom||[])if(!DH.find(x=>x.k===d.k)){CU.push(d);DH.push(d)}try{localStorage.setItem('zr.custom',JSON.stringify(CU))}catch(e){}
+  const mine=RD[T.d]&&RD[T.d][DEV];if(mine>T.n){T.n=mine;H[T.d]=mine}       // same device after reinstall
+  draw()}
+window.zq=(ms=2500)=>{if(!fbU)return;clearTimeout(qT);qT=setTimeout(push,ms)};
+function push(){if(!fbU)return;const days={};for(const d in H)days[d]={[DEV]:H[d]};
+  ref().set({s:S,tg:tgs,custom:CU,days},{merge:true}).then(()=>{$('acctb').textContent='☁ Synced'}).catch(()=>{$('acctb').textContent='☁ Waiting'})}
+const aerr=e=>{$('aerr').textContent=e&&e.code?String(e.code).replace('auth/','').replace(/-/g,' '):(e&&e.message)||''};
+$('acctb').onclick=()=>{$('acct').hidden=!$('acct').hidden;$('aerr').textContent=''};
+$('aclose').onclick=()=>{$('acct').hidden=true};
+$('gsi').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(aerr);
+$('ain').onclick=()=>firebase.auth().signInWithEmailAndPassword($('aem').value.trim(),$('apw').value).catch(aerr);
+$('aup').onclick=()=>firebase.auth().createUserWithEmailAndPassword($('aem').value.trim(),$('apw').value).catch(aerr);
+$('aout').onclick=()=>{firebase.auth().signOut();RD={};draw()};
+addEventListener('online',()=>window.zq&&zq(0));
+theme();draw();fbInit();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
