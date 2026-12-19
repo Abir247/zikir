@@ -51,11 +51,12 @@ p.note{color:var(--mute);font-size:13px}
 <div class="row">
   <button id="go">Start listening</button>
   <button id="cal">Teach my pace</button>
+  <button id="tch">Teach this zikr by voice</button>
 </div>
 <div class="row"><button id="undo">−1</button><button id="plus">+1</button><button id="reset">New round</button></div>
 <p id="msg"></p>
 
-<div class="row"><label>Mode <select id="mode"><option value="seq">After salah: 33 · 33 · 34</option><option value="one">One zikir</option></select></label></div>
+<div class="row"><label>Mode <select id="mode"><option value="seq">After salah: 33 · 33 · 34</option><option value="one">One zikir</option><option value="auto">Auto: detect which zikir</option></select></label></div>
 <div class="chips" id="chips"></div>
 <div id="addf" hidden style="margin-top:10px;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px">
 <label>Name <input id="zn" placeholder="e.g. Ya Rahman" style="flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line)"></label>
@@ -68,6 +69,7 @@ p.note{color:var(--mute);font-size:13px}
 <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
 <label>Pause between phrases <input type="range" id="gap" min="80" max="600" step="20" value="220"><span id="gapv"></span></label>
 <label>One phrase lasts about <input type="range" id="dur" min="300" max="2500" step="50" value="900"><span id="durv"></span></label>
+<p class="note"><b>Auto mode:</b> pick a zikir, press "Teach this zikr by voice" and say it 3 times. Do this for each zikir you use (at least 2). Then choose Mode → Auto, and each phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline.</p>
 <p class="note">"Teach my pace" sets the last one for you: press it, then say the zikir 5 times at your normal speed. If you recite without pausing, it divides a long stretch of voice by your pace, so keep a steady rhythm.</p>
 </details>
 <p class="note">Today: <b id="today">0</b> · Keep the screen on while you recite.</p>
@@ -87,6 +89,7 @@ const DH=[{k:'sub',n:'SubhanAllah',a:'سُبْحَانَ ٱللَّٰهِ',t:33}
 const CU=(()=>{try{return JSON.parse(localStorage.getItem('zr.custom'))||[]}catch(e){return[]}})();DH.push(...CU);
 const TG=[33,34,100,500,1000];const tgs=(()=>{try{return JSON.parse(localStorage.getItem('zr.tg'))||{}}catch(e){return{}}})();for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];
 const SEQ=['sub','ham','akb'];
+let TP=(()=>{try{return JSON.parse(localStorage.getItem('zr.tpl'))||{}}catch(e){return{}}})(); // k -> [{f:[[...]],ms}]
 const $=i=>document.getElementById(i);
 const ls={g(k,d){try{const v=localStorage.getItem('zr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem('zr.'+k,JSON.stringify(v))}catch(e){}}};
 const ymd=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -113,7 +116,7 @@ function draw(){
   const D=DH.find(d=>d.k===S.focus),n=S.c[D.k]||0;
   $('rar').textContent=D.a||D.n;$('rar').style.fontSize=(D.a||D.n).length>40?'17px':(D.a||D.n).length>22?'22px':'';$('rn').textContent=n;$('rof').textContent=n>=D.t?'done · keep going':'of '+D.t;
   $('arc').style.strokeDashoffset=276.46*(1-Math.min(1,n/D.t));
-  $('chips').innerHTML=DH.map(d=>`<button data-k="${d.k}" class="${d.k===S.focus?'f':''}"><span>${escH(d.n)}</span><small>${S.c[d.k]||0} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}</small></button>`).join('')+'<button id="addz"><span>+ Add your own</span><small>Any zikir or dua</small></button>';
+  $('chips').innerHTML=DH.map(d=>`<button data-k="${d.k}" class="${d.k===S.focus?'f':''}"><span>${escH(d.n)}</span><small>${S.c[d.k]||0} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · 🎙 taught':''}</small></button>`).join('')+'<button id="addz"><span>+ Add your own</span><small>Any zikir or dua</small></button>';
   $('today').textContent=T.n;$('gapv').textContent=$('gap').value+' ms';$('durv').textContent=($('dur').value/1000).toFixed(2)+' s';
 }
 function say(t){$('msg').textContent=t||''}
@@ -141,18 +144,37 @@ async function start(){
   loop();
 }
 function stop(){on=false;cancelAnimationFrame(raf);try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false}
-const buf=new Float32Array(1024);
+const buf=new Float32Array(1024);let fb=null,frames=[],tch=null;
+const NB=16;let bands=null;
+function feat(){ // log energy in 16 log-spaced bands, 100 Hz to 5 kHz
+  if(!fb)fb=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(fb);
+  if(!bands){const hz=ac.sampleRate/an.fftSize;bands=[];for(let i=0;i<=NB;i++)bands.push(Math.max(1,Math.round(100*Math.pow(50,i/NB)/hz)))}
+  const v=[];for(let b=0;b<NB;b++){let e=1e-10;for(let j=bands[b];j<Math.max(bands[b]+1,bands[b+1]);j++)e+=Math.pow(10,fb[j]/10);v.push(Math.log(e))}return v}
+function norm(fr){ // resample to 40 frames, remove each band's mean (mic/room/loudness)
+  if(!fr.length)return null;const N=40,o=[];for(let i=0;i<N;i++)o.push(fr[Math.min(fr.length-1,Math.floor(i*fr.length/N))].slice());
+  for(let b=0;b<NB;b++){let m=0;for(const r of o)m+=r[b];m/=N;for(const r of o)r[b]=+(r[b]-m).toFixed(2)}return o}
+function dtw(a,b){const N=a.length,W=10,D=[];for(let i=0;i<=N;i++)D.push(new Float64Array(N+1).fill(Infinity));D[0][0]=0;
+  for(let i=1;i<=N;i++)for(let j=Math.max(1,i-W);j<=Math.min(N,i+W);j++){let c=0;for(let k=0;k<NB;k++){const d=a[i-1][k]-b[j-1][k];c+=d*d}D[i][j]=Math.sqrt(c)+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1])}return D[N][N]/N}
+function classify(fr,len){ // compare the start of the burst with each taught zikir
+  let best=null;for(const k in TP){if(!DH.find(d=>d.k===k))continue;for(const t of TP[k]){
+    const part=norm(fr.filter(x=>x.t-fr[0].t<=t.ms*1.1).map(x=>x.v));if(!part)continue;const d=dtw(part,t.f);if(!best||d<best.d)best={k,d,ms:t.ms}}}
+  return best}
 function loop(){
   if(!on)return;raf=requestAnimationFrame(loop);
-  an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
+  an.getFloatTimeDomainData(buf);const fv=feat();let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
   const k=1+(11-$('sens').value)*0.35;          // threshold above the noise floor
   const on_=rms>floor*k*1.6+0.002,off_=rms<floor*k+0.0015;
   if(!inV)floor=floor*0.995+rms*0.005;           // learn room noise only in silence
   $('lvl').firstChild.style.width=Math.min(100,rms*900)+'%';$('lvl').classList.toggle('v',inV);
-  if(!inV&&on_){inV=true;vStart=now;lastV=now}
+  if(!inV&&on_){inV=true;vStart=now;lastV=now;frames=[]}
+  if(inV)frames.push({t:now,v:fv});
   else if(inV){if(!off_)lastV=now;
     else if(now-lastV>+$('gap').value){inV=false;const len=lastV-vStart;
-      if(len>120){ if(cal){cal.push(len);say('Heard '+cal.length+' of 5…');if(cal.length>=5)endCal()} else add(Math.max(1,Math.round(len/$('dur').value))) }}}
+      const fr=frames.filter(x=>x.t<=lastV);frames=[];
+      if(len>120){ if(cal){cal.push(len);say('Heard '+cal.length+' of 5…');if(cal.length>=5)endCal()}
+        else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.round(len)});say('Heard '+tch.l.length+' of 3…');if(tch.l.length>=3)endTch()}
+        else if(S.mode==='auto'&&Object.keys(TP).length){const b=classify(fr,len);if(b){if(b.k!==S.focus){S.focus=b.k;say('Heard '+DH.find(d=>d.k===b.k).n)}add(Math.max(1,Math.round(len/b.ms)))}else add(1)}
+        else add(Math.max(1,Math.round(len/$('dur').value))) }}}
 }
 async function ask(){
   wake();const pi=$('pinfo');
@@ -165,7 +187,10 @@ async function ask(){
 $('allow').onclick=ask;
 try{navigator.permissions&&navigator.permissions.query({name:'microphone'}).then(r=>{if(r.state==='granted')$('perm').hidden=true}).catch(()=>{})}catch(e){}
 $('go').onclick=()=>on?stop():start();
-$('cal').onclick=async()=>{if(!on)await start();if(!on)return;cal=[];say('Say the zikir 5 times, with a short pause after each.')};
+$('cal').onclick=async()=>{if(!on)await start();if(!on)return;tch=null;cal=[];say('Say the zikir 5 times, with a short pause after each.')};
+$('tch').onclick=async()=>{if(!on)await start();if(!on)return;cal=null;const D=DH.find(d=>d.k===S.focus);tch={k:D.k,l:[]};say('Say "'+D.n+'" 3 times, with a short pause after each.')};
+function endTch(){const D=DH.find(d=>d.k===tch.k);TP[tch.k]=tch.l;tch=null;try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}draw();
+  const n=Object.keys(TP).length;say('Learned '+D.n+'. '+(n<2?'Now pick another zikir and teach it too.':n+' zikir taught. Choose Mode → Auto to use them.'))}
 function endCal(){const a=cal.slice().sort((x,y)=>x-y),m=a[2];cal=null;$('dur').value=Math.round(Math.min(2500,Math.max(300,m))/50)*50;ls.s('dur',$('dur').value);draw();say('Got your pace: '+(m/1000).toFixed(2)+' s per phrase. Start reciting.')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){stop();say('Paused when the screen was left. Tap Start to continue.')}});
 draw();
