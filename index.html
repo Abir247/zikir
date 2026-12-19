@@ -69,6 +69,9 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
 .z u{text-decoration:none;border-bottom:1px dashed var(--mute)}
 .z .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--deep);opacity:.7}
 .z .mic{color:var(--deep)}
+.z .acts{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
+.z .acts span{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink)}
+.z .acts span.tk{border-color:var(--deep);color:var(--deep)}
 
 .week{display:flex;align-items:flex-end;gap:8px;height:90px;padding:10px 14px 6px;border-radius:16px;background:var(--pane);border:1px solid var(--line)}
 .week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
@@ -147,10 +150,10 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
 
 <h2>Teach &amp; tune</h2>
 <div class="row" style="justify-content:stretch">
-  <button id="tch" class="btn" style="flex:1">🎙 Teach this zikir</button>
+  <button id="tch" class="btn" style="flex:1">🎙 Teach the selected zikir</button>
   <button id="cal" class="btn" style="flex:1">Teach my pace</button>
 </div>
-<p class="note"><b>Auto detect:</b> pick a zikir above, tap "Teach this zikir" and say it 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline, and it keeps learning as you use it. If it picks the wrong one, tap the right zikir within a few seconds: the count moves there and it remembers.</p>
+<p class="note"><b>Auto detect:</b> tap a zikir in the list, then its 🎙 Teach button, and say that zikir 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline, and it keeps learning as you use it. If it picks the wrong one, tap the right zikir within a few seconds: the count moves there and it remembers.</p>
 <details>
 <summary>Fine-tune listening</summary>
 <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
@@ -229,7 +232,7 @@ function draw(){
   for(const b of $('seg').children)b.classList.toggle('on',b.dataset.m===S.mode);
   const tn=taught().length;
   $('modeh').textContent=S.mode==='auto'?(tn<2?'Teach at least 2 zikr below first ('+tn+' taught so far)':'Listening for '+tn+' taught zikr · it switches by itself'):MH[S.mode];
-  $('chips').innerHTML=DH.map(d=>{const c=S.c[d.k]||0;return `<button class="z ${d.k===S.focus?'f':''}" data-k="${d.k}"><span class="n">${escH(d.n.length>48?d.n.slice(0,46)+'…':d.n)}</span><span class="a ar">${escH(d.a||'')}</span><small>${c} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · <span class="mic">🎙 taught</span>':''}</small><i class="bar" style="width:${Math.min(100,c/d.t*100)}%"></i></button>`}).join('')+'<button class="z" id="addz"><span class="n">+ Add your own</span><small>Any zikir or dua</small></button>';
+  $('chips').innerHTML=DH.map(d=>{const c=S.c[d.k]||0;return `<button class="z ${d.k===S.focus?'f':''}" data-k="${d.k}"><span class="n">${escH(d.n.length>48?d.n.slice(0,46)+'…':d.n)}</span><span class="a ar">${escH(d.a||'')}</span><small>${c} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · <span class="mic">🎙 taught</span>':''}</small>${d.k===S.focus?`<span class="acts"><span class="tk" data-tk="${d.k}">🎙 ${TP[d.k]?'Re-teach':'Teach'} “${escH(d.n.split(',')[0])}”</span>${TP[d.k]?`<span data-fg="${d.k}">Forget voice</span>`:''}</span>`:''}<i class="bar" style="width:${Math.min(100,c/d.t*100)}%"></i></button>`}).join('')+'<button class="z" id="addz"><span class="n">+ Add your own</span><small>Any zikir or dua</small></button>';
   $('today').textContent=all(T.d);const sk=streak();$('strk').hidden=sk<2;$('strkn').textContent=sk;
   const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}const mx=Math.max(33,...days.map(d=>all(ymd(d))));
   $('week').innerHTML=days.map((d,i)=>`<div class="${i==6?'t':''}" title="${all(ymd(d))}"><i style="height:${all(ymd(d))/mx*62}px"></i><span>${'SMTWTFS'[d.getDay()]}</span></div>`).join('');
@@ -240,6 +243,8 @@ function say(t){$('msg').textContent=t||''}
 let hT=0;function heard(t){const h=$('heard');h.textContent=t;h.style.opacity=1;clearTimeout(hT);hT=setTimeout(()=>h.style.opacity=0,2200)}
 const escH=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('chips').onclick=e=>{
+  const tk=e.target.closest('[data-tk]');if(tk){teach(tk.dataset.tk);return}
+  const fg=e.target.closest('[data-fg]');if(fg){delete TP[fg.dataset.fg];saveTP();say('Forgot the voice for '+DH.find(d=>d.k===fg.dataset.fg).n.split(',')[0]+'.');draw();return}
   if(e.target.closest('#addz')){$('addf').hidden=false;$('zn').focus();return}
   const u=e.target.closest('u[data-t]');if(u){const d=DH.find(x=>x.k===u.dataset.t);d.t=TG[(TG.indexOf(d.t)+1)%TG.length];tgs[d.k]=d.t;ls.s('tg',tgs);draw();return}
   const b=e.target.closest('[data-k]');
@@ -323,7 +328,8 @@ $('allow').onclick=ask;
 try{navigator.permissions&&navigator.permissions.query({name:'microphone'}).then(r=>{if(r.state==='granted')$('perm').hidden=true}).catch(()=>{})}catch(e){}
 $('go').onclick=()=>on?stop():start();
 $('cal').onclick=async()=>{if(!on)await start();if(!on)return;tch=null;cal=[];say('Say the zikir 5 times, with a short pause after each.')};
-$('tch').onclick=async()=>{if(!on)await start();if(!on)return;cal=null;const D=DH.find(d=>d.k===S.focus);tch={k:D.k,l:[]};scrollTo({top:0,behavior:'smooth'});say('Say “'+D.n.split(',')[0]+'” 3 times, with a short pause after each.')};
+async function teach(k){S.focus=k;ls.s('s',S);draw();if(!on)await start();if(!on)return;cal=null;const D=DH.find(d=>d.k===k);tch={k,l:[]};scrollTo({top:0,behavior:'smooth'});say('Teaching '+D.n.split(',')[0]+': say “'+D.n.split(',')[0]+'” 3 times, with a short pause after each.')}
+$('tch').onclick=()=>teach(S.focus);
 function endTch(){const D=DH.find(d=>d.k===tch.k);TP[tch.k]=tch.l;tch=null;saveTP();
   const n=taught().length;if(n>=2&&S.mode!=='auto'){S.mode='auto';ls.s('s',S)}
   say('Learned '+D.n.split(',')[0]+'. '+(n<2?'Now pick another zikir and teach it too.':'Auto detect is on with '+n+' zikr.'));draw()}
