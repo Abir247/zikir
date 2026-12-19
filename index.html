@@ -379,7 +379,10 @@ async function fbInit(force){
 const ref=()=>firebase.firestore().collection('users').doc(fbU.uid);
 function pull(r){
   RD=r.days||{};
-  if(r.s&&(!S.at||r.s.at>S.at)){S=Object.assign({c:{}},r.s);try{localStorage.setItem('zr.s',JSON.stringify(S))}catch(e){}}
+  if(r.s&&!ls.g('synced',0)){const c=Object.assign({},r.s.c||{});for(const k in S.c)c[k]=Math.max(c[k]||0,S.c[k]);S.c=c;   // first sync on this device: keep the higher count of each zikir, never wipe local progress
+    ls.s('synced',1);ls.s('s',S);zq(0)}
+  else if(r.s&&(!S.at||r.s.at>S.at)){S=Object.assign({c:{}},r.s);try{localStorage.setItem('zr.s',JSON.stringify(S))}catch(e){}}
+  if(!r.s){ls.s('synced',1)}
   if(r.tg){Object.assign(tgs,r.tg);for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];try{localStorage.setItem('zr.tg',JSON.stringify(tgs))}catch(e){}}
   for(const d of r.custom||[])if(!DH.find(x=>x.k===d.k)){CU.push(d);DH.push(d)}try{localStorage.setItem('zr.custom',JSON.stringify(CU))}catch(e){}
   const mine=RD[T.d]&&RD[T.d][DEV];if(mine>T.n){T.n=mine;H[T.d]=mine}       // same device after reinstall
@@ -395,7 +398,7 @@ $('ain').onclick=()=>!window.firebase?aerr({message:'Still loading, try again in
 $('aup').onclick=()=>{const nm=$('anm').value.trim();if(!nm){$('aerr').textContent='Please type your name first.';return}
   (window.firebase?firebase.auth():{createUserWithEmailAndPassword:()=>Promise.reject({message:'Still loading, try again in a moment.'})}).createUserWithEmailAndPassword($('aem').value.trim(),$('apw').value).then(c=>c.user.updateProfile({displayName:nm}).then(()=>{ls.s('name',nm);$('anm2').value=nm;theme()})).catch(aerr)};
 $('asave').onclick=()=>{const nm=$('anm2').value.trim();if(!nm||!fbU)return;fbU.updateProfile({displayName:nm}).then(()=>{ls.s('name',nm);theme();$('aerr').textContent='Saved.'}).catch(aerr)};
-$('aout').onclick=()=>{firebase.auth().signOut();RD={};ls.s('name','');theme();draw()};
+$('aout').onclick=()=>{ls.s('synced',0);firebase.auth().signOut();RD={};ls.s('name','');theme();draw()};
 addEventListener('online',()=>window.zq&&zq(0));
 theme();draw();fbInit();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
