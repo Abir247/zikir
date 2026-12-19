@@ -241,7 +241,7 @@ let hT=0;function heard(t){const h=$('heard');h.textContent=t;h.style.opacity=1;
 const escH=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('chips').onclick=e=>{
   if(e.target.closest('#addz')){$('addf').hidden=false;$('zn').focus();return}
-  const u=e.target.closest('[data-t]');if(u){const d=DH.find(x=>x.k===u.dataset.t);d.t=TG[(TG.indexOf(d.t)+1)%TG.length];tgs[d.k]=d.t;ls.s('tg',tgs);draw();return}
+  const u=e.target.closest('u[data-t]');if(u){const d=DH.find(x=>x.k===u.dataset.t);d.t=TG[(TG.indexOf(d.t)+1)%TG.length];tgs[d.k]=d.t;ls.s('tg',tgs);draw();return}
   const b=e.target.closest('[data-k]');
   if(b&&last&&Date.now()-last.t<6000&&b.dataset.k!==last.k&&S.mode==='auto'){const to=b.dataset.k;
     S.c[last.k]=Math.max(0,(S.c[last.k]||0)-last.n);S.c[to]=(S.c[to]||0)+last.n;unlearn(last.k,last.smp);
