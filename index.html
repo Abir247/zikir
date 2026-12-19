@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1719">
+<title>Zikir rhythm counter</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e1719);--pane:light-dark(#fff,#162326);--ink:light-dark(#14211f,#e9efec);--mute:light-dark(#5b6b68,#93a6a2);--deep:light-dark(#0d5c63,#5fb3b3);--acc:light-dark(#c8553d,#f08a6c);--line:light-dark(#e3ded3,#243538);--track:light-dark(#e6e1d6,#22363a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:30px;margin:4px 0}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.ar{font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
+#ring{display:block;position:relative;width:min(78vw,320px);aspect-ratio:1;margin:16px auto 8px;border:0;background:none;padding:0;color:inherit;border-radius:50%;-webkit-tap-highlight-color:transparent}
+#ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke-width:9}#trk{stroke:var(--track)}#arc{stroke:var(--deep);stroke-linecap:round;transition:stroke-dashoffset .3s}
+#rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#rar{font-size:30px;line-height:1.3}#rn{font-size:76px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}#rof{color:var(--mute);font-size:14px}
+#lvl{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin:8px 0}#lvl i{display:block;height:100%;width:0;background:var(--deep)}
+#lvl.v i{background:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+button,select{font:inherit;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--pane);color:var(--ink);padding:0 18px}
+#go{background:var(--deep);color:light-dark(#fff,#0e1719);border:0;font-weight:700;padding:0 28px}#go.on{background:var(--acc)}
+#msg{text-align:center;font-size:14px;color:var(--acc);min-height:20px;margin:4px 0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.chips button{border-radius:14px;text-align:start;padding:8px 12px;display:grid}
+.chips button.f{box-shadow:0 0 0 2px var(--deep) inset}
+.chips small{color:var(--mute)}
+details{margin-top:18px;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin:8px 0}
+input[type=range]{flex:1}
+p.note{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Zikir</h1>
+<p class="sub">Counts each phrase by the rhythm of your voice, in any language, even softly. Nothing is recorded or sent anywhere.</p>
+
+<div id="perm" style="background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;text-align:center"><p style="margin:0 0 8px">This app needs your microphone to hear your zikir.</p><button id="allow" style="background:var(--deep);color:#fff;border:0;font-weight:700">Allow microphone</button><p id="pinfo" class="note" style="margin:8px 0 0"></p></div>
+<button id="ring" aria-label="Tap to count one">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle id="trk" cx="50" cy="50" r="44"/><circle id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg>
+  <span id="rin"><span id="rar" class="ar"></span><span id="rn">0</span><span id="rof"></span></span>
+</button>
+<div id="lvl"><i></i></div>
+<div class="row">
+  <button id="go">Start listening</button>
+  <button id="cal">Teach my pace</button>
+</div>
+<div class="row"><button id="undo">−1</button><button id="plus">+1</button><button id="reset">New round</button></div>
+<p id="msg"></p>
+
+<div class="row"><label>Mode <select id="mode"><option value="seq">After salah: 33 · 33 · 34</option><option value="one">One zikir</option></select></label></div>
+<div class="chips" id="chips"></div>
+<div id="addf" hidden style="margin-top:10px;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px">
+<label>Name <input id="zn" placeholder="e.g. Ya Rahman" style="flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line)"></label>
+<label>Arabic (optional) <input id="za" dir="rtl" style="flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line)"></label>
+<label>Target <select id="zt"><option>33</option><option selected>100</option><option>500</option><option>1000</option></select></label>
+<div class="row"><button id="zsave">Add</button><button id="zcancel">Cancel</button></div></div>
+
+<details>
+<summary>Fine-tune listening</summary>
+<label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
+<label>Pause between phrases <input type="range" id="gap" min="80" max="600" step="20" value="220"><span id="gapv"></span></label>
+<label>One phrase lasts about <input type="range" id="dur" min="300" max="2500" step="50" value="900"><span id="durv"></span></label>
+<p class="note">"Teach my pace" sets the last one for you: press it, then say the zikir 5 times at your normal speed. If you recite without pausing, it divides a long stretch of voice by your pace, so keep a steady rhythm.</p>
+</details>
+<p class="note">Today: <b id="today">0</b> · Keep the screen on while you recite.</p>
+</main>
+<script>
+{
+const DH=[{k:'sub',n:'SubhanAllah',a:'سُبْحَانَ ٱللَّٰهِ',t:33},{k:'ham',n:'Alhamdulillah',a:'ٱلْحَمْدُ لِلَّٰهِ',t:33},{k:'akb',n:'Allahu Akbar',a:'ٱللَّٰهُ أَكْبَرُ',t:34},{k:'tah',n:'La ilaha illallah',a:'لَا إِلَٰهَ إِلَّا ٱللَّٰهُ',t:100},{k:'ist',n:'Astaghfirullah',a:'أَسْتَغْفِرُ ٱللَّٰهَ',t:100},{k:'sal',n:'Salawat',a:'ٱللَّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ',t:100},
+ {k:'swb',n:'SubhanAllahi wa bihamdihi',a:'سُبْحَانَ ٱللَّٰهِ وَبِحَمْدِهِ',t:100,s:'Bukhari 6405'},
+ {k:'swa',n:'SubhanAllahi wa bihamdihi, SubhanAllahil Azim',a:'سُبْحَانَ ٱللَّٰهِ وَبِحَمْدِهِ سُبْحَانَ ٱللَّٰهِ ٱلْعَظِيمِ',t:100,s:'Bukhari 6406'},
+ {k:'baq',n:'SubhanAllah, walhamdulillah, wa la ilaha illallah, wallahu akbar',a:'سُبْحَانَ ٱللَّٰهِ وَٱلْحَمْدُ لِلَّٰهِ وَلَا إِلَٰهَ إِلَّا ٱللَّٰهُ وَٱللَّٰهُ أَكْبَرُ',t:100,s:'Muslim 2137'},
+ {k:'wah',n:'La ilaha illallahu wahdahu la sharika lah, lahul mulku wa lahul hamd, wa huwa ala kulli shayin qadir',a:'لَا إِلَٰهَ إِلَّا ٱللَّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ ٱلْمُلْكُ وَلَهُ ٱلْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',t:100,s:'Bukhari 3293'},
+ {k:'hwl',n:'La hawla wa la quwwata illa billah',a:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِٱللَّٰهِ',t:100,s:'Bukhari 6384'},
+ {k:'atb',n:'Astaghfirullaha wa atubu ilayh',a:'أَسْتَغْفِرُ ٱللَّٰهَ وَأَتُوبُ إِلَيْهِ',t:100,s:'Bukhari 6307'},
+ {k:'hsb',n:'Hasbunallahu wa nimal wakil',a:'حَسْبُنَا ٱللَّٰهُ وَنِعْمَ ٱلْوَكِيلُ',t:100,s:'Quran 3:173'},
+ {k:'yun',n:'La ilaha illa anta, subhanaka, inni kuntu minaz-zalimin',a:'لَا إِلَٰهَ إِلَّا أَنتَ سُبْحَٰنَكَ إِنِّي كُنتُ مِنَ ٱلظَّٰلِمِينَ',t:100,s:'Quran 21:87'},
+ {k:'hay',n:'Ya Hayyu ya Qayyum, bi rahmatika astaghith',a:'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ',t:100,s:'Tirmidhi 3524'}];
+const CU=(()=>{try{return JSON.parse(localStorage.getItem('zr.custom'))||[]}catch(e){return[]}})();DH.push(...CU);
+const TG=[33,34,100,500,1000];const tgs=(()=>{try{return JSON.parse(localStorage.getItem('zr.tg'))||{}}catch(e){return{}}})();for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];
+const SEQ=['sub','ham','akb'];
+const $=i=>document.getElementById(i);
+const ls={g(k,d){try{const v=localStorage.getItem('zr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem('zr.'+k,JSON.stringify(v))}catch(e){}}};
+const ymd=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let S=ls.g('s',{focus:'sub',c:{},mode:'seq'});
+let T=ls.g('t',{d:ymd(),n:0});if(T.d!==ymd())T={d:ymd(),n:0};
+for(const id of['sens','gap','dur'])$(id).value=ls.g(id,$(id).value);
+$('mode').value=S.mode;
+
+let ac=null;
+function tone(f,len,vol){if(!ac)return;try{const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05)}catch(e){}}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+function add(n){
+  if(!n)return;const D=DH.find(d=>d.k===S.focus),before=S.c[D.k]||0;
+  S.c[D.k]=Math.max(0,before+n);T.n=Math.max(0,T.n+n);
+  if(n>0){buzz(25);
+    if(Math.floor(before/D.t)<Math.floor(S.c[D.k]/D.t)){tone(784,1.2,.2);setTimeout(()=>tone(1046,1.2,.18),180);buzz([150,80,150]);
+      const i=SEQ.indexOf(D.k);
+      if(S.mode==='seq'&&i>=0){if(i<2){S.focus=SEQ[i+1];say(D.n+' done. Now '+DH.find(d=>d.k===S.focus).n+'.')}else say('Tasbih complete. May Allah accept it.')}
+      else say(D.n+' '+D.t+' done.')}}
+  ls.s('s',S);ls.s('t',T);draw();
+}
+function draw(){
+  const D=DH.find(d=>d.k===S.focus),n=S.c[D.k]||0;
+  $('rar').textContent=D.a||D.n;$('rar').style.fontSize=(D.a||D.n).length>40?'17px':(D.a||D.n).length>22?'22px':'';$('rn').textContent=n;$('rof').textContent=n>=D.t?'done · keep going':'of '+D.t;
+  $('arc').style.strokeDashoffset=276.46*(1-Math.min(1,n/D.t));
+  $('chips').innerHTML=DH.map(d=>`<button data-k="${d.k}" class="${d.k===S.focus?'f':''}"><span>${escH(d.n)}</span><small>${S.c[d.k]||0} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}</small></button>`).join('')+'<button id="addz"><span>+ Add your own</span><small>Any zikir or dua</small></button>';
+  $('today').textContent=T.n;$('gapv').textContent=$('gap').value+' ms';$('durv').textContent=($('dur').value/1000).toFixed(2)+' s';
+}
+function say(t){$('msg').textContent=t||''}
+const escH=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+$('chips').onclick=e=>{
+  if(e.target.closest('#addz')){$('addf').hidden=false;$('zn').focus();return}
+  const u=e.target.closest('[data-t]');if(u){const d=DH.find(x=>x.k===u.dataset.t);d.t=TG[(TG.indexOf(d.t)+1)%TG.length];tgs[d.k]=d.t;ls.s('tg',tgs);draw();return}
+  const b=e.target.closest('[data-k]');if(b){S.focus=b.dataset.k;ls.s('s',S);draw();scrollTo({top:0,behavior:'smooth'})}};
+$('zsave').onclick=()=>{const n=$('zn').value.trim();if(!n)return;const d={k:'c'+Date.now(),n,a:$('za').value.trim(),t:+$('zt').value||100};CU.push(d);DH.push(d);localStorage.setItem('zr.custom',JSON.stringify(CU));S.focus=d.k;ls.s('s',S);$('zn').value=$('za').value='';$('addf').hidden=true;draw()};
+$('zcancel').onclick=()=>{$('addf').hidden=true};
+$('ring').onclick=()=>{wake();add(1)};$('plus').onclick=()=>{wake();add(1)};$('undo').onclick=()=>add(-1);
+$('reset').onclick=()=>{S.c={};S.focus=S.mode==='seq'?'sub':S.focus;ls.s('s',S);say('');draw()};
+$('mode').onchange=()=>{S.mode=$('mode').value;ls.s('s',S)};
+for(const id of['sens','gap','dur'])$(id).oninput=()=>{ls.s(id,$(id).value);draw()};
+function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+
+// voice activity: a stretch of voice ended by a pause counts as round(length / phrase length), at least 1
+let st=null,an=null,raf=0,on=false,wl=null,floor=0.004,inV=false,vStart=0,lastV=0,cal=null;
+async function start(){
+  wake();
+  if(!await ask())return;
+  const src=ac.createMediaStreamSource(st);an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+  on=true;$('go').classList.add('on');$('go').textContent='Stop listening';say('Listening… recite at your normal pace.');
+  try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+  loop();
+}
+function stop(){on=false;cancelAnimationFrame(raf);try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false}
+const buf=new Float32Array(1024);
+function loop(){
+  if(!on)return;raf=requestAnimationFrame(loop);
+  an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
+  const k=1+(11-$('sens').value)*0.35;          // threshold above the noise floor
+  const on_=rms>floor*k*1.6+0.002,off_=rms<floor*k+0.0015;
+  if(!inV)floor=floor*0.995+rms*0.005;           // learn room noise only in silence
+  $('lvl').firstChild.style.width=Math.min(100,rms*900)+'%';$('lvl').classList.toggle('v',inV);
+  if(!inV&&on_){inV=true;vStart=now;lastV=now}
+  else if(inV){if(!off_)lastV=now;
+    else if(now-lastV>+$('gap').value){inV=false;const len=lastV-vStart;
+      if(len>120){ if(cal){cal.push(len);say('Heard '+cal.length+' of 5…');if(cal.length>=5)endCal()} else add(Math.max(1,Math.round(len/$('dur').value))) }}}
+}
+async function ask(){
+  wake();const pi=$('pinfo');
+  if(st&&st.active){$('perm').hidden=true;return true}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){pi.textContent='This viewer cannot use the microphone ('+location.protocol.replace(':','')+(window.isSecureContext?'':', not secure')+'). Open the file in Chrome itself: type file:///sdcard/Download/zikir-rhythm.html in Chrome\'s address bar.';say('Microphone not available in this viewer.');return false}
+  if(location.protocol==='content:'){pi.textContent='Android opened this through a file viewer link (content://), which never gets the microphone. In Chrome\'s address bar type file:///sdcard/Download/ and tap zikir-rhythm.html in the list.';say('Open it the other way, see the box above.');return false}
+  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});$('perm').hidden=true;ls.s('ok',1);return true}
+  catch(e){const n=e&&e.name;pi.textContent=n==='NotAllowedError'?'The microphone was blocked. In Chrome tap the icon left of the address, then Permissions → Microphone → Allow, and reload. Also check Android Settings → Apps → Chrome → Permissions → Microphone.':n==='NotFoundError'?'No microphone was found.':'Could not open the microphone ('+(n||'error')+').';say('Microphone not allowed yet.');return false}
+}
+$('allow').onclick=ask;
+try{navigator.permissions&&navigator.permissions.query({name:'microphone'}).then(r=>{if(r.state==='granted')$('perm').hidden=true}).catch(()=>{})}catch(e){}
+$('go').onclick=()=>on?stop():start();
+$('cal').onclick=async()=>{if(!on)await start();if(!on)return;cal=[];say('Say the zikir 5 times, with a short pause after each.')};
+function endCal(){const a=cal.slice().sort((x,y)=>x-y),m=a[2];cal=null;$('dur').value=Math.round(Math.min(2500,Math.max(300,m))/50)*50;ls.s('dur',$('dur').value);draw();say('Got your pace: '+(m/1000).toFixed(2)+' s per phrase. Start reciting.')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){stop();say('Paused when the screen was left. Tap Start to continue.')}});
+draw();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
