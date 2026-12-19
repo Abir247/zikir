@@ -12,13 +12,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
 <style>
 /* three calm themes, chosen by the time of day */
-body{--bg:#0f1d1f;--bg2:#13282b;--pane:rgba(255,255,255,.045);--ink:#eef3ef;--mute:#93a8a3;--deep:#6cc3b5;--gold:#d9b46a;--acc:#ef9a7a;--line:rgba(255,255,255,.09);--track:rgba(255,255,255,.08)}
-body[data-t=dawn]{--bg:#f6efe4;--bg2:#efe3d0;--pane:rgba(255,255,255,.6);--ink:#2a2622;--mute:#7c7166;--deep:#2f7d74;--gold:#b08431;--acc:#c8603f;--line:rgba(60,40,20,.12);--track:rgba(60,40,20,.09)}
-body[data-t=day]{--bg:#eef3f0;--bg2:#e1ebe6;--pane:rgba(255,255,255,.7);--ink:#16231f;--mute:#5d706a;--deep:#13695f;--gold:#a57b2c;--acc:#c8553d;--line:rgba(10,40,30,.1);--track:rgba(10,40,30,.08)}
+body{--bg:#0c171b;--bg2:#12252b;--pane:rgba(255,255,255,.035);--ink:#d9e3df;--mute:#869a95;--deep:#86bfb1;--gold:#c9ad7a;--acc:#c9a48f;--line:rgba(255,255,255,.07);--track:rgba(255,255,255,.06)}
+body[data-t=dawn]{--bg:#f1e9dc;--bg2:#e9dcc7;--pane:rgba(255,255,255,.45);--ink:#3b352f;--mute:#857a6e;--deep:#4f8a80;--gold:#a8874a;--acc:#a8806b;--line:rgba(60,40,20,.1);--track:rgba(60,40,20,.07)}
+body[data-t=day]{--bg:#e6ede8;--bg2:#d9e5de;--pane:rgba(255,255,255,.5);--ink:#2a3631;--mute:#66786f;--deep:#3f7d72;--gold:#9c7f45;--acc:#a37b66;--line:rgba(10,40,30,.08);--track:rgba(10,40,30,.06)}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;background:radial-gradient(120% 70% at 50% 0%,var(--bg2),var(--bg) 70%) fixed;transition:background .6s}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;background:radial-gradient(120% 70% at 50% 0%,var(--bg2),var(--bg) 70%) fixed;transition:background 1.5s,color 1.5s}
 main{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px 48px}
 .ar{font-family:Amiri,"Noto Naskh Arabic",serif;direction:rtl}
 .serif{font-family:Georgia,"Times New Roman",serif}
@@ -39,10 +39,13 @@ h1{margin:0;font-size:30px;font-weight:600;letter-spacing:.5px}
 #prog circle{fill:none;stroke-width:5}#trk{stroke:var(--track)}#arc{stroke:url(#gr);stroke-linecap:round;transition:stroke-dashoffset .35s ease}
 #rin{position:absolute;inset:12%;border-radius:50%;display:grid;place-content:center;text-align:center;padding:0 6%;background:radial-gradient(circle,var(--pane),transparent 72%)}
 #rar{font-size:32px;line-height:1.35;color:var(--gold)}
-#rn{font-size:84px;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+#rn{font-size:84px;font-weight:200;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-2px}
 #rof{color:var(--mute);font-size:13px;letter-spacing:.3px}
-#ring.pulse #rin{animation:pl .35s ease}
-@keyframes pl{40%{transform:scale(1.04)}}
+#ring.pulse #rn{animation:pl .9s ease}
+@keyframes pl{30%{color:var(--deep);text-shadow:0 0 24px var(--deep)}}
+#ring::before{content:'';position:absolute;inset:9%;border-radius:50%;box-shadow:0 0 70px 6px var(--deep);opacity:0;transition:opacity 1.2s}
+body.listening #ring::before{animation:br 8s ease-in-out infinite}
+@keyframes br{0%,100%{opacity:.04}50%{opacity:.2}}
 #ring:focus-visible{outline:2px solid var(--deep);outline-offset:4px}
 
 #heard{text-align:center;min-height:24px;font-size:14px;color:var(--deep);margin:2px 0;transition:opacity .4s}
@@ -54,7 +57,7 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 #go{background:var(--deep);color:var(--bg);border:0;font-weight:600;padding:0 30px;min-width:200px;box-shadow:0 6px 24px -8px var(--deep)}
 #go.on{background:var(--acc);box-shadow:0 6px 24px -8px var(--acc)}
 .ic{width:48px;padding:0;font-size:20px}
-#msg{text-align:center;font-size:14px;color:var(--acc);min-height:22px;margin:10px 0 0}
+#msg{text-align:center;font-size:14px;color:var(--gold);min-height:22px;margin:10px 0 0}
 
 .seg{display:flex;background:var(--pane);border:1px solid var(--line);border-radius:999px;padding:4px;margin:18px 0 4px}
 .seg button{flex:1;border:0;background:none;border-radius:999px;min-height:40px;font-size:14px;color:var(--mute)}
@@ -218,7 +221,7 @@ function add(n){
   if(!n)return;const D=DH.find(d=>d.k===S.focus),before=S.c[D.k]||0;
   S.c[D.k]=Math.max(0,before+n);T.n=Math.max(0,T.n+n);H[T.d]=T.n;
   if(n>0){buzz(20);const r=$('ring');r.classList.remove('pulse');void r.offsetWidth;r.classList.add('pulse');
-    if(Math.floor(before/D.t)<Math.floor(S.c[D.k]/D.t)){tone(659,1.4,.16);setTimeout(()=>tone(988,1.6,.13),200);buzz([120,80,120]);
+    if(Math.floor(before/D.t)<Math.floor(S.c[D.k]/D.t)){tone(523,2.2,.07);setTimeout(()=>tone(784,2.6,.05),350);buzz([60,120,60]);
       const i=SEQ.indexOf(D.k);
       if(S.mode==='seq'&&i>=0){if(i<2){S.focus=SEQ[i+1];say(D.n+' done. Now '+DH.find(d=>d.k===S.focus).n+'.')}else say('Tasbih complete. May Allah accept it.')}
       else say(D.n+' × '+D.t+' complete. May Allah accept it.')}}
@@ -278,11 +281,11 @@ async function start(){
   wake();
   if(!await ask())return;
   const src=ac.createMediaStreamSource(st);an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
-  on=true;$('go').classList.add('on');$('go').textContent='Stop';say('');heard('Listening… recite at your normal pace');
+  on=true;document.body.classList.add('listening');$('go').classList.add('on');$('go').textContent='Stop';say('');heard('Listening… recite at your normal pace');
   try{wl=await navigator.wakeLock.request('screen')}catch(e){}
   quiet=lastTouch=performance.now();raf=setInterval(loop,33);
 }
-function stop(){on=false;clearInterval(raf);$('dim').hidden=true;try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;bands=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false;tch=null;cal=null}
+function stop(){on=false;document.body.classList.remove('listening');clearInterval(raf);$('dim').hidden=true;try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;bands=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false;tch=null;cal=null}
 const buf=new Float32Array(1024);let fb=null,frames=[],tch=null;
 const NB=16;let bands=null;
 function feat(){ // log energy in 16 log-spaced bands, 100 Hz to 5 kHz
