@@ -159,7 +159,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
   <button id="tch" class="btn" style="flex:1">🎙 Teach the selected zikir</button>
   <button id="cal" class="btn" style="flex:1">Teach my pace</button>
 </div>
-<p class="note"><b>Auto detect:</b> tap a zikir in the list, then its 🎙 Teach button, and say that zikir 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline, and it keeps learning as you use it. If it picks the wrong one, tap the right zikir in the "Wrong?" row under the circle: the count moves there and it remembers.</p>
+<p class="note"><b>Auto detect:</b> it learns by itself while you use "After salah" or "One zikir": after 3 phrases of a zikir it knows your voice for it. Or teach one directly: tap it in the list, then its 🎙 Teach button, and say it 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline, and it keeps learning as you use it. If it picks the wrong one, tap the right zikir in the "Wrong?" row under the circle: the count moves there and it remembers.</p>
 <details>
 <summary>Fine-tune listening</summary>
 <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
@@ -197,7 +197,7 @@ let S=ls.g('s',{focus:'sub',c:{},mode:'seq'});
 let T=ls.g('t',{d:ymd(),n:0});if(T.d!==ymd())T={d:ymd(),n:0};
 let H=ls.g('h',{});H[T.d]=T.n;                       // daily totals, kept 60 days
 for(const id of['sens','gap','dur'])$(id).value=ls.g(id,$(id).value);
-const taught=()=>Object.keys(TP).filter(k=>DH.find(d=>d.k===k));
+const taught=()=>Object.keys(TP).filter(k=>TP[k].length>=3&&DH.find(d=>d.k===k));
 
 // theme and greeting by time of day
 function theme(){const h=new Date().getHours();document.body.dataset.t=h>=5&&h<10?'dawn':h>=10&&h<17?'day':'night';
@@ -240,7 +240,7 @@ function draw(){
   for(const b of $('seg').children)b.classList.toggle('on',b.dataset.m===S.mode);
   const tn=taught().length;
   $('modeh').textContent=S.mode==='auto'?(tn<2?'Teach at least 2 zikr below first ('+tn+' taught so far)':'Listening for '+tn+' taught zikr · it switches by itself'):MH[S.mode];
-  $('chips').innerHTML=DH.map(d=>{const c=S.c[d.k]||0;return `<button class="z ${d.k===S.focus?'f':''}" data-k="${d.k}"><span class="n">${escH(d.n.length>48?d.n.slice(0,46)+'…':d.n)}</span><span class="a ar">${escH(d.a||'')}</span><small>${c} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · <span class="mic">🎙 taught</span>':''}</small>${d.k===S.focus?`<span class="acts"><span class="tk" data-tk="${d.k}">🎙 ${TP[d.k]?'Re-teach':'Teach'} “${escH(d.n.split(',')[0])}”</span>${TP[d.k]?`<span data-fg="${d.k}">Forget voice</span>`:''}</span>`:''}<i class="bar" style="width:${Math.min(100,c/d.t*100)}%"></i></button>`}).join('')+'<button class="z" id="addz"><span class="n">+ Add your own</span><small>Any zikir or dua</small></button>';
+  $('chips').innerHTML=DH.map(d=>{const c=S.c[d.k]||0;return `<button class="z ${d.k===S.focus?'f':''}" data-k="${d.k}"><span class="n">${escH(d.n.length>48?d.n.slice(0,46)+'…':d.n)}</span><span class="a ar">${escH(d.a||'')}</span><small>${c} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${(TP[d.k]||[]).length>=3?' · <span class="mic">🎙 taught</span>':(TP[d.k]?' · learning '+TP[d.k].length+'/3':'')}</small>${d.k===S.focus?`<span class="acts"><span class="tk" data-tk="${d.k}">🎙 ${TP[d.k]?'Re-teach':'Teach'} “${escH(d.n.split(',')[0])}”</span>${TP[d.k]?`<span data-fg="${d.k}">Forget voice</span>`:''}</span>`:''}<i class="bar" style="width:${Math.min(100,c/d.t*100)}%"></i></button>`}).join('')+'<button class="z" id="addz"><span class="n">+ Add your own</span><small>Any zikir or dua</small></button>';
   $('dimn').textContent=n;$('dimz').textContent=lab.length>30?D.n.split(',')[0]:lab;
   $('today').textContent=all(T.d);const sk=streak();$('strk').hidden=sk<2;$('strkn').textContent=sk;
   const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}const mx=Math.max(33,...days.map(d=>all(ymd(d))));
@@ -291,7 +291,8 @@ const NB=16;let bands=null;
 function feat(){ // log energy in 16 log-spaced bands, 100 Hz to 5 kHz
   if(!fb)fb=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(fb);
   if(!bands){const hz=ac.sampleRate/an.fftSize;bands=[];for(let i=0;i<=NB;i++)bands.push(Math.max(1,Math.round(100*Math.pow(50,i/NB)/hz)))}
-  const v=[];for(let b=0;b<NB;b++){let e=1e-10;for(let j=bands[b];j<Math.max(bands[b]+1,bands[b+1]);j++)e+=Math.pow(10,fb[j]/10);v.push(Math.log(e))}return v}
+  const v=[];for(let b=0;b<NB;b++){let e=1e-10;for(let j=bands[b];j<Math.max(bands[b]+1,bands[b+1]);j++)e+=Math.pow(10,fb[j]/10);v.push(Math.log(e))}
+  let lg=0,ar=0,m=0;for(let j=bands[0];j<bands[NB];j++){const p=Math.pow(10,fb[j]/10)+1e-12;lg+=Math.log(p);ar+=p;m++}v.fl=Math.exp(lg/m)/(ar/m);return v}
 function norm(fr){ // resample to 40 frames, remove each band's mean (mic, room, loudness)
   if(!fr.length)return null;const N=40,o=[];for(let i=0;i<N;i++)o.push(fr[Math.min(fr.length-1,Math.floor(i*fr.length/N))].slice());
   for(let b=0;b<NB;b++){let m=0;for(const r of o)m+=r[b];m/=N;for(const r of o)r[b]=+(r[b]-m).toFixed(2)}return o}
@@ -304,7 +305,25 @@ function classify(fr){ // best match per zikir; prefer staying on the current on
   const cur=per[S.focus];if(cur&&cur!==b&&cur.d<=b.d*1.1)b=cur;     // continuity: people repeat the same zikir
   const second=r.find(x=>x!==b);b.sure=!second||b.d<second.d*0.85;return b}
 // learning from use: keep the 3 taught samples, plus up to 5 recent confident ones
-let last=null,fixT=0;
+let last=null,fixT=0,pn=0;const ic={};
+function intra(k){const L=(TP[k]||[]).filter(x=>!x.u);if(L.length<2)return 0;const key=k+L.length;if(ic[key])return ic[key];   // how different your own samples are from each other
+  let s=0,n=0;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){s+=dtw(L[i].f,L[j].f);n++}return ic[key]=s/n}
+function noise(fr,len){   // true = probably a cough, sneeze, clap or background sound
+  if(!fr.length)return false;const fl=fr.reduce((a,x)=>a+(x.v.fl||0),0)/fr.length;
+  if(fl>0.35)return true;                                          // flat, hissy sound with no voice tone
+  const k=S.mode==='auto'?null:S.focus,L=k&&TP[k]&&TP[k].filter(x=>!x.u);
+  if(L&&L.length>=3){const med=L.map(x=>x.ms).sort((a,b)=>a-b)[1];if(len<med*.45)return true;   // much shorter than your zikir
+    const part=norm(fr.filter(x=>x.t-fr[0].t<=med*1.1).map(x=>x.v)),d=Math.min(...TP[k].map(t=>dtw(part,t.f))),th=intra(k);
+    if(th&&d>th*2.2)return true}                                    // sounds nothing like your zikir
+  else if(len<300)return true;
+  return false}
+// quiet learning: in "After salah" and "One zikir" you've told us which zikir it is, so each phrase can teach it
+function passive(k,fr,len){const L=TP[k]||[],base=L.filter(x=>!x.u);
+  if(base.length<3){if(base.length&&(len<base[0].ms*.5||len>base[0].ms*2))return;   // skip odd sounds (a cough, a word)
+    L.push({f:norm(fr.map(x=>x.v)),ms:Math.max(400,Math.round(len))});TP[k]=L;saveTP();
+    if(base.length+1===3){const n=taught().length;heard('Learned your voice for '+DH.find(d=>d.k===k).n.split(',')[0]);
+      if(n>=2)say(n+' zikr learned. Auto detect is ready whenever you want it.');draw()}}
+  else if(++pn%6===0)learn(k,norm(fr.map(x=>x.v)),len)}
 function fixTo(to){if(!last)return;
   S.c[last.k]=Math.max(0,(S.c[last.k]||0)-last.n);S.c[to]=(S.c[to]||0)+last.n;unlearn(last.k,last.smp);
   if(TP[to])learn(to,last.part,last.ms);heard('Fixed: moved to '+DH.find(d=>d.k===to).n.split(',')[0]+'. It will remember');
@@ -318,7 +337,7 @@ function saveTP(){try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e)
 function unlearn(k,s){const L=TP[k];if(!L||!s)return;const i=L.indexOf(s);if(i>=0)L.splice(i,1);saveTP()}
 function loop(){
   if(!on)return;
-  const needF=!!tch||(S.mode==='auto'&&taught().length>0);   // voice analysis only when teaching or auto-detecting
+  const needF=true;   // voice analysis: teaching, auto-detecting, or learning quietly in the other modes
   an.getFloatTimeDomainData(buf);const fv=needF&&inV?feat():null;let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
   const k=1+(11-$('sens').value)*0.35;
   const on_=rms>floor*k*1.6+0.002,off_=rms<floor*k+0.0015;
@@ -334,11 +353,12 @@ function loop(){
       const fr=frames.filter(x=>x.t<=lastV);frames=[];
       if(len>180){ if(cal){cal.push(len);heard('Heard '+cal.length+' of 5');if(cal.length>=5)endCal()}
         else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.max(400,Math.round(len))});heard('Heard '+tch.l.length+' of 3');if(tch.l.length>=3)endTch()}
-        else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b){const n=cnt(len,b.ms);
+        else if(noise(fr,len)){heard('Not counted: sounded like a cough or noise. Tap + if it was zikir.')}
+        else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b&&intra(b.k)&&b.d>intra(b.k)*2.2){heard('Not counted: did not sound like any taught zikir. Tap + if it was.')}else if(b){const n=cnt(len,b.ms);
           if(!b.sure&&b.k!==S.focus){heard('Not sure, counted as '+DH.find(d=>d.k===S.focus).n.split(',')[0]+'. Tap the right one to fix');last={k:S.focus,n,t:Date.now(),part:b.part,ms:len/n};add(n);showFix(S.focus);return}
           S.focus=b.k;heard('Heard: '+DH.find(d=>d.k===b.k).n.split(',')[0]);
           const smp=b.sure&&n===1?learn(b.k,b.part,len):null;last={k:b.k,n,t:Date.now(),smp,part:b.part,ms:len/n};add(n);showFix(b.k)}else add(1)}
-        else{const dv=+$('dur').value,n=cnt(len,dv);
+        else{const dv=+$('dur').value,n=cnt(len,dv);if(n===1&&fr.length>4)passive(S.focus,fr,len);
           if(n===1&&len>dv*.6&&len<dv*1.6){$('dur').value=Math.round(dv*.9+len*.1);ls.s('dur',$('dur').value)}   // follows your speed
           add(n)} }}}
 }
@@ -374,7 +394,9 @@ async function fbInit(force){
     $('acout').hidden=!!u;$('acin').hidden=!u;$('awho').textContent=u?(u.email||u.displayName||'you'):'';
     if(u){const nm=(u.displayName||'').trim().split(/\s+/)[0]||ls.g('name','');ls.s('name',nm);$('anm2').value=nm;theme()}$('acctb').textContent=u?'☁ Synced':'☁ Sign in';
     ls.s('fb',u?1:0);
-    if(u){$('acct').hidden=true;fbDoc=ref().onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;pull(sn.data()||{})},()=>{});zq(0)}});
+    fbReady=false;
+    if(u){$('acct').hidden=true;ref().get({source:'server'}).then(sn=>pull(sn.data()||{})).catch(()=>{}).finally(()=>{if(fbU!==u)return;fbReady=true;
+      fbDoc=ref().onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;pull(sn.data()||{})},()=>{});zq(0)})}});
 }
 const ref=()=>firebase.firestore().collection('users').doc(fbU.uid);
 function pull(r){
@@ -383,17 +405,20 @@ function pull(r){
     ls.s('synced',1);ls.s('s',S);zq(0)}
   else if(r.s&&(!S.at||r.s.at>S.at)){S=Object.assign({c:{}},r.s);try{localStorage.setItem('zr.s',JSON.stringify(S))}catch(e){}}
   if(!r.s){ls.s('synced',1)}
-  if(r.tp){try{const R2=JSON.parse(r.tp);const mine=ls.g('tpat',0);       // taught voices: newer set wins; empty device takes everything
-    if(!Object.keys(TP).length||(r.tpat||0)>mine){for(const k in R2)if(!TP[k]||(r.tpat||0)>mine)TP[k]=R2[k];if((r.tpat||0)>mine)for(const k in TP)if(!R2[k])delete TP[k];
-      try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}try{localStorage.setItem('zr.tpat',JSON.stringify(r.tpat||Date.now()))}catch(e){}}}catch(e){}}
+  if(r.tp){try{const R2=JSON.parse(r.tp),mine=ls.g('tpat',0),theirs=r.tpat||0;   // taught voices
+    if(theirs>mine){TP=R2;ls.s('tpat',theirs)}                       // another device changed them more recently: take that set
+    else for(const k in R2)if(!TP[k])TP[k]=R2[k];                     // otherwise keep ours and add any we don't have
+    try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}}catch(e){}}
   if(r.tg){Object.assign(tgs,r.tg);for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];try{localStorage.setItem('zr.tg',JSON.stringify(tgs))}catch(e){}}
   for(const d of r.custom||[])if(!DH.find(x=>x.k===d.k)){CU.push(d);DH.push(d)}try{localStorage.setItem('zr.custom',JSON.stringify(CU))}catch(e){}
   const mine=RD[T.d]&&RD[T.d][DEV];if(mine>T.n){T.n=mine;H[T.d]=mine}       // same device after reinstall
   draw()}
-window.zq=(ms=on?15000:2500)=>{if(!fbU)return;clearTimeout(qT);qT=setTimeout(push,ms)};
+let fbReady=false;
+window.zq=(ms=on?15000:2500)=>{if(!fbU||!fbReady)return;clearTimeout(qT);qT=setTimeout(push,ms)};
 function push(){if(!fbU)return;const days={};for(const d in H)days[d]={[DEV]:H[d]};
   const tp=JSON.stringify(TP,(k,v)=>typeof v==='number'?Math.round(v*10)/10:v);
-  ref().set({s:S,tg:tgs,custom:CU,days,tp,tpat:ls.g('tpat',0)},{merge:true}).then(()=>{$('acctb').textContent='☁ Synced'}).catch(()=>{$('acctb').textContent='☁ Waiting'})}
+  const doc={s:S,tg:tgs,custom:CU,days};if(Object.keys(TP).length||ls.g('tpat',0)){doc.tp=tp;doc.tpat=ls.g('tpat',0)}
+  ref().set(doc,{merge:true}).then(()=>{$('acctb').textContent='☁ Synced'}).catch(()=>{$('acctb').textContent='☁ Waiting'})}
 const aerr=e=>{$('aerr').textContent=e&&e.code?String(e.code).replace('auth/','').replace(/-/g,' '):(e&&e.message)||''};
 $('acctb').onclick=()=>{$('acct').hidden=!$('acct').hidden;$('aerr').textContent='';fbInit(true)};
 $('aclose').onclick=()=>{$('acct').hidden=true};
