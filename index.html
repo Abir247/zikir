@@ -161,6 +161,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
 <summary>Fine-tune listening</summary>
 <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
 <label>Pause between phrases <input type="range" id="gap" min="80" max="600" step="20" value="220"><span id="gapv"></span></label>
+<label>I recite without pausing <input type="checkbox" id="split" style="width:22px;height:22px;accent-color:var(--deep)"></label>
 <label>One phrase lasts about <input type="range" id="dur" min="300" max="2500" step="50" value="900"><span id="durv"></span></label>
 <p class="note">"Teach my pace" sets the last one for you: say the zikir 5 times at your normal speed.</p>
 <div class="row"><button id="reset" class="btn">Start a new round</button></div>
@@ -266,6 +267,9 @@ function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)(
 
 // listening: a stretch of voice ended by a pause is one phrase
 let tick=0,quiet=0,lastTouch=0;
+// one phrase + pause = 1. Only if you recite without pausing does a long stretch get split by your pace (at most 5 at once).
+const cnt=(len,ms)=>$('split').checked?Math.min(5,Math.max(1,Math.round(len/Math.max(400,ms)))):1;
+$('split').checked=!!ls.g('split',false);$('split').onchange=()=>ls.s('split',$('split').checked);
 const wakeUp=()=>{lastTouch=performance.now()};
 $('dim').onclick=e=>{e.stopPropagation();lastTouch=performance.now();$('dim').hidden=true};
 addEventListener('pointerdown',wakeUp,true);addEventListener('keydown',wakeUp,true);
@@ -305,7 +309,7 @@ function fixTo(to){if(!last)return;
 function showFix(k){const o=taught().filter(x=>x!==k);if(!o.length)return;   // quick "wrong? tap the right one" chips under the circle
   $('fix').innerHTML='<span>Wrong?</span>'+o.map(x=>`<button data-fx="${x}">${escH(DH.find(d=>d.k===x).n.split(',')[0])}</button>`).join('');
   $('fix').hidden=false;clearTimeout(fixT);fixT=setTimeout(()=>{$('fix').hidden=true},8000)}
-function learn(k,part,ms){const L=TP[k]||(TP[k]=[]);const s={f:part,ms:Math.round(ms),u:1};L.push(s);
+function learn(k,part,ms){ms=Math.max(400,ms);const L=TP[k]||(TP[k]=[]);const s={f:part,ms:Math.round(ms),u:1};L.push(s);
   const used=L.filter(x=>x.u);if(used.length>5)L.splice(L.indexOf(used[0]),1);saveTP();return s}
 function saveTP(){try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}}
 function unlearn(k,s){const L=TP[k];if(!L||!s)return;const i=L.indexOf(s);if(i>=0)L.splice(i,1);saveTP()}
@@ -325,13 +329,13 @@ function loop(){
   if(inV){if(!off_)lastV=now;
     else if(now-lastV>+$('gap').value){inV=false;const len=lastV-vStart;
       const fr=frames.filter(x=>x.t<=lastV);frames=[];
-      if(len>120){ if(cal){cal.push(len);heard('Heard '+cal.length+' of 5');if(cal.length>=5)endCal()}
-        else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.round(len)});heard('Heard '+tch.l.length+' of 3');if(tch.l.length>=3)endTch()}
-        else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b){const n=Math.max(1,Math.round(len/b.ms));
+      if(len>180){ if(cal){cal.push(len);heard('Heard '+cal.length+' of 5');if(cal.length>=5)endCal()}
+        else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.max(400,Math.round(len))});heard('Heard '+tch.l.length+' of 3');if(tch.l.length>=3)endTch()}
+        else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b){const n=cnt(len,b.ms);
           if(!b.sure&&b.k!==S.focus){heard('Not sure, counted as '+DH.find(d=>d.k===S.focus).n.split(',')[0]+'. Tap the right one to fix');last={k:S.focus,n,t:Date.now(),part:b.part,ms:len/n};add(n);showFix(S.focus);return}
           S.focus=b.k;heard('Heard: '+DH.find(d=>d.k===b.k).n.split(',')[0]);
           const smp=b.sure&&n===1?learn(b.k,b.part,len):null;last={k:b.k,n,t:Date.now(),smp,part:b.part,ms:len/n};add(n);showFix(b.k)}else add(1)}
-        else{const dv=+$('dur').value,n=Math.max(1,Math.round(len/dv));
+        else{const dv=+$('dur').value,n=cnt(len,dv);
           if(n===1&&len>dv*.6&&len<dv*1.6){$('dur').value=Math.round(dv*.9+len*.1);ls.s('dur',$('dur').value)}   // follows your speed
           add(n)} }}}
 }
