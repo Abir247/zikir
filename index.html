@@ -111,7 +111,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
     <input type="text" id="aem" placeholder="Email" autocomplete="email" inputmode="email">
     <input type="password" id="apw" placeholder="Password (6+ characters)" autocomplete="current-password" style="font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--pane);color:var(--ink)">
     <div class="row" style="margin-top:8px"><button id="ain" class="btn">Sign in</button><button id="aup" class="btn">Create account</button></div></div>
-  <div id="acin" hidden><p style="margin:0 0 8px">Signed in as <b id="awho"></b>. Counts, history, streak, targets and your own zikr sync across devices. Taught voices stay on each device.</p>
+  <div id="acin" hidden><p style="margin:0 0 8px">Signed in as <b id="awho"></b>. Counts, history, streak, targets and your own zikr sync across devices. Taught voices sync too.</p>
     <label>Name <input type="text" id="anm2" autocomplete="given-name"></label>
     <div class="row"><button id="asave" class="btn">Save name</button><button id="aout" class="btn">Sign out</button><button id="aclose" class="btn">Close</button></div></div>
   <p id="aerr" class="note" style="color:var(--acc)"></p>
@@ -314,7 +314,7 @@ function showFix(k){const o=taught().filter(x=>x!==k);if(!o.length)return;   // 
   $('fix').hidden=false;clearTimeout(fixT);fixT=setTimeout(()=>{$('fix').hidden=true},8000)}
 function learn(k,part,ms){ms=Math.max(400,ms);const L=TP[k]||(TP[k]=[]);const s={f:part,ms:Math.round(ms),u:1};L.push(s);
   const used=L.filter(x=>x.u);if(used.length>5)L.splice(L.indexOf(used[0]),1);saveTP();return s}
-function saveTP(){try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}}
+function saveTP(){try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}ls.s('tpat',Date.now());window.zq&&zq()}
 function unlearn(k,s){const L=TP[k];if(!L||!s)return;const i=L.indexOf(s);if(i>=0)L.splice(i,1);saveTP()}
 function loop(){
   if(!on)return;
@@ -383,13 +383,17 @@ function pull(r){
     ls.s('synced',1);ls.s('s',S);zq(0)}
   else if(r.s&&(!S.at||r.s.at>S.at)){S=Object.assign({c:{}},r.s);try{localStorage.setItem('zr.s',JSON.stringify(S))}catch(e){}}
   if(!r.s){ls.s('synced',1)}
+  if(r.tp){try{const R2=JSON.parse(r.tp);const mine=ls.g('tpat',0);       // taught voices: newer set wins; empty device takes everything
+    if(!Object.keys(TP).length||(r.tpat||0)>mine){for(const k in R2)if(!TP[k]||(r.tpat||0)>mine)TP[k]=R2[k];if((r.tpat||0)>mine)for(const k in TP)if(!R2[k])delete TP[k];
+      try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}try{localStorage.setItem('zr.tpat',JSON.stringify(r.tpat||Date.now()))}catch(e){}}}catch(e){}}
   if(r.tg){Object.assign(tgs,r.tg);for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];try{localStorage.setItem('zr.tg',JSON.stringify(tgs))}catch(e){}}
   for(const d of r.custom||[])if(!DH.find(x=>x.k===d.k)){CU.push(d);DH.push(d)}try{localStorage.setItem('zr.custom',JSON.stringify(CU))}catch(e){}
   const mine=RD[T.d]&&RD[T.d][DEV];if(mine>T.n){T.n=mine;H[T.d]=mine}       // same device after reinstall
   draw()}
 window.zq=(ms=on?15000:2500)=>{if(!fbU)return;clearTimeout(qT);qT=setTimeout(push,ms)};
 function push(){if(!fbU)return;const days={};for(const d in H)days[d]={[DEV]:H[d]};
-  ref().set({s:S,tg:tgs,custom:CU,days},{merge:true}).then(()=>{$('acctb').textContent='☁ Synced'}).catch(()=>{$('acctb').textContent='☁ Waiting'})}
+  const tp=JSON.stringify(TP,(k,v)=>typeof v==='number'?Math.round(v*10)/10:v);
+  ref().set({s:S,tg:tgs,custom:CU,days,tp,tpat:ls.g('tpat',0)},{merge:true}).then(()=>{$('acctb').textContent='☁ Synced'}).catch(()=>{$('acctb').textContent='☁ Waiting'})}
 const aerr=e=>{$('aerr').textContent=e&&e.code?String(e.code).replace('auth/','').replace(/-/g,' '):(e&&e.message)||''};
 $('acctb').onclick=()=>{$('acct').hidden=!$('acct').hidden;$('aerr').textContent='';fbInit(true)};
 $('aclose').onclick=()=>{$('acct').hidden=true};
