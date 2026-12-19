@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
 <style>
 /* three calm themes, chosen by the time of day */
 body{--bg:#0f1d1f;--bg2:#13282b;--pane:rgba(255,255,255,.045);--ink:#eef3ef;--mute:#93a8a3;--deep:#6cc3b5;--gold:#d9b46a;--acc:#ef9a7a;--line:rgba(255,255,255,.09);--track:rgba(255,255,255,.08)}
@@ -21,7 +21,7 @@ html{background:var(--bg)}
 body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;background:radial-gradient(120% 70% at 50% 0%,var(--bg2),var(--bg) 70%) fixed;transition:background .6s}
 main{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px 48px}
 .ar{font-family:Amiri,"Noto Naskh Arabic",serif;direction:rtl}
-.serif{font-family:"Cormorant Garamond",Georgia,serif}
+.serif{font-family:Georgia,"Times New Roman",serif}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{margin:0;font-size:30px;font-weight:600;letter-spacing:.5px}
 .pills{display:flex;gap:6px}
@@ -46,6 +46,7 @@ h1{margin:0;font-size:30px;font-weight:600;letter-spacing:.5px}
 #ring:focus-visible{outline:2px solid var(--deep);outline-offset:4px}
 
 #heard{text-align:center;min-height:24px;font-size:14px;color:var(--deep);margin:2px 0;transition:opacity .4s}
+#fix span{font-size:13px;color:var(--mute)}#fix button{min-height:40px;font-size:14px;padding:0 14px;border-radius:999px;border:1px solid var(--gold);background:var(--pane)}
 #lvl{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin:6px auto 12px;width:60%}#lvl i{display:block;height:100%;width:0;background:var(--deep);transition:width .08s}#lvl.v i{background:var(--gold)}
 .row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 button{font:inherit;color:var(--ink);cursor:pointer}
@@ -90,6 +91,7 @@ p.note{color:var(--mute);font-size:13px;margin:8px 0}
 #acctb{cursor:pointer}#acct{margin-top:10px;background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 #acct input{width:100%;margin:4px 0}
 footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
+#dim{position:fixed;inset:0;background:#000;z-index:9;display:grid;place-content:center;text-align:center;color:#3c4a48;cursor:pointer}#dimn{font-size:110px;font-weight:200;font-variant-numeric:tabular-nums}#dimz{font-size:22px}#dim small{display:block;margin-top:18px;font-size:13px;color:#2a3331}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -124,6 +126,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
   <span id="rin"><span id="rar" class="ar"></span><span id="rn">0</span><span id="rof"></span></span>
 </button>
 <p id="heard"></p>
+<div id="fix" class="row" hidden style="margin:0 0 6px"></div>
 <div id="lvl"><i></i></div>
 <div class="row">
   <button id="undo" class="btn ic" aria-label="Minus one">−</button>
@@ -153,7 +156,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
   <button id="tch" class="btn" style="flex:1">🎙 Teach the selected zikir</button>
   <button id="cal" class="btn" style="flex:1">Teach my pace</button>
 </div>
-<p class="note"><b>Auto detect:</b> tap a zikir in the list, then its 🎙 Teach button, and say that zikir 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline, and it keeps learning as you use it. If it picks the wrong one, tap the right zikir within a few seconds: the count moves there and it remembers.</p>
+<p class="note"><b>Auto detect:</b> tap a zikir in the list, then its 🎙 Teach button, and say that zikir 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline, and it keeps learning as you use it. If it picks the wrong one, tap the right zikir in the "Wrong?" row under the circle: the count moves there and it remembers.</p>
 <details>
 <summary>Fine-tune listening</summary>
 <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
@@ -162,6 +165,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
 <p class="note">"Teach my pace" sets the last one for you: say the zikir 5 times at your normal speed.</p>
 <div class="row"><button id="reset" class="btn">Start a new round</button></div>
 </details>
+<div id="dim" hidden><div id="dimz" class="ar"></div><div id="dimn">0</div><small>Listening · tap to wake</small></div>
 <footer>Works offline once opened · keep the screen on while you recite</footer>
 </main>
 <script>
@@ -233,6 +237,7 @@ function draw(){
   const tn=taught().length;
   $('modeh').textContent=S.mode==='auto'?(tn<2?'Teach at least 2 zikr below first ('+tn+' taught so far)':'Listening for '+tn+' taught zikr · it switches by itself'):MH[S.mode];
   $('chips').innerHTML=DH.map(d=>{const c=S.c[d.k]||0;return `<button class="z ${d.k===S.focus?'f':''}" data-k="${d.k}"><span class="n">${escH(d.n.length>48?d.n.slice(0,46)+'…':d.n)}</span><span class="a ar">${escH(d.a||'')}</span><small>${c} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · <span class="mic">🎙 taught</span>':''}</small>${d.k===S.focus?`<span class="acts"><span class="tk" data-tk="${d.k}">🎙 ${TP[d.k]?'Re-teach':'Teach'} “${escH(d.n.split(',')[0])}”</span>${TP[d.k]?`<span data-fg="${d.k}">Forget voice</span>`:''}</span>`:''}<i class="bar" style="width:${Math.min(100,c/d.t*100)}%"></i></button>`}).join('')+'<button class="z" id="addz"><span class="n">+ Add your own</span><small>Any zikir or dua</small></button>';
+  $('dimn').textContent=n;$('dimz').textContent=lab.length>30?D.n.split(',')[0]:lab;
   $('today').textContent=all(T.d);const sk=streak();$('strk').hidden=sk<2;$('strkn').textContent=sk;
   const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}const mx=Math.max(33,...days.map(d=>all(ymd(d))));
   $('week').innerHTML=days.map((d,i)=>`<div class="${i==6?'t':''}" title="${all(ymd(d))}"><i style="height:${all(ymd(d))/mx*62}px"></i><span>${'SMTWTFS'[d.getDay()]}</span></div>`).join('');
@@ -248,20 +253,22 @@ $('chips').onclick=e=>{
   if(e.target.closest('#addz')){$('addf').hidden=false;$('zn').focus();return}
   const u=e.target.closest('u[data-t]');if(u){const d=DH.find(x=>x.k===u.dataset.t);d.t=TG[(TG.indexOf(d.t)+1)%TG.length];tgs[d.k]=d.t;ls.s('tg',tgs);draw();return}
   const b=e.target.closest('[data-k]');
-  if(b&&last&&Date.now()-last.t<6000&&b.dataset.k!==last.k&&S.mode==='auto'){const to=b.dataset.k;
-    S.c[last.k]=Math.max(0,(S.c[last.k]||0)-last.n);S.c[to]=(S.c[to]||0)+last.n;unlearn(last.k,last.smp);
-    if(TP[to])learn(to,last.part,last.ms);heard('Fixed: moved to '+DH.find(d=>d.k===to).n.split(',')[0]+'. It will remember');
-    last=null;S.focus=to;ls.s('s',S);draw();return}
+  if(b&&last&&Date.now()-last.t<8000&&b.dataset.k!==last.k&&S.mode==='auto'){fixTo(b.dataset.k);return}
   if(b){S.focus=b.dataset.k;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.mode='one';ls.s('s',S);draw();scrollTo({top:0,behavior:'smooth'})}};
+$('fix').onclick=e=>{const b=e.target.closest('[data-fx]');if(b)fixTo(b.dataset.fx)};
 $('seg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.focus='sub';ls.s('s',S);say('');draw()};
 $('zsave').onclick=()=>{const n=$('zn').value.trim();if(!n)return;const d={k:'c'+Date.now(),n,a:$('za').value.trim(),t:+$('zt').value||100};CU.push(d);DH.push(d);ls.s('custom',CU);S.focus=d.k;ls.s('s',S);$('zn').value=$('za').value='';$('addf').hidden=true;draw()};
 $('zcancel').onclick=()=>{$('addf').hidden=true};
-$('ring').onclick=()=>{wake();add(1)};$('plus').onclick=()=>{wake();add(1)};$('undo').onclick=()=>{if(last&&Date.now()-last.t<6000){unlearn(last.k,last.smp);last=null}add(-1)};
+$('ring').onclick=()=>{wake();add(1)};$('plus').onclick=()=>{wake();add(1)};$('undo').onclick=()=>{if(last&&Date.now()-last.t<8000){$('fix').hidden=true;unlearn(last.k,last.smp);last=null}add(-1)};
 $('reset').onclick=()=>{S.c={};S.focus=S.mode==='seq'?'sub':S.focus;ls.s('s',S);say('New round. Bismillah.');draw()};
 for(const id of['sens','gap','dur'])$(id).oninput=()=>{ls.s(id,$(id).value);draw()};
 function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
 
 // listening: a stretch of voice ended by a pause is one phrase
+let tick=0,quiet=0,lastTouch=0;
+const wakeUp=()=>{lastTouch=performance.now()};
+$('dim').onclick=e=>{e.stopPropagation();lastTouch=performance.now();$('dim').hidden=true};
+addEventListener('pointerdown',wakeUp,true);addEventListener('keydown',wakeUp,true);
 let st=null,an=null,raf=0,on=false,wl=null,floor=0.004,inV=false,vStart=0,lastV=0,cal=null;
 async function start(){
   wake();
@@ -269,9 +276,9 @@ async function start(){
   const src=ac.createMediaStreamSource(st);an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
   on=true;$('go').classList.add('on');$('go').textContent='Stop';say('');heard('Listening… recite at your normal pace');
   try{wl=await navigator.wakeLock.request('screen')}catch(e){}
-  loop();
+  quiet=lastTouch=performance.now();raf=setInterval(loop,33);
 }
-function stop(){on=false;cancelAnimationFrame(raf);try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;bands=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false;tch=null;cal=null}
+function stop(){on=false;clearInterval(raf);$('dim').hidden=true;try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;bands=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false;tch=null;cal=null}
 const buf=new Float32Array(1024);let fb=null,frames=[],tch=null;
 const NB=16;let bands=null;
 function feat(){ // log energy in 16 log-spaced bands, 100 Hz to 5 kHz
@@ -290,29 +297,40 @@ function classify(fr){ // best match per zikir; prefer staying on the current on
   const cur=per[S.focus];if(cur&&cur!==b&&cur.d<=b.d*1.1)b=cur;     // continuity: people repeat the same zikir
   const second=r.find(x=>x!==b);b.sure=!second||b.d<second.d*0.85;return b}
 // learning from use: keep the 3 taught samples, plus up to 5 recent confident ones
-let last=null;
+let last=null,fixT=0;
+function fixTo(to){if(!last)return;
+  S.c[last.k]=Math.max(0,(S.c[last.k]||0)-last.n);S.c[to]=(S.c[to]||0)+last.n;unlearn(last.k,last.smp);
+  if(TP[to])learn(to,last.part,last.ms);heard('Fixed: moved to '+DH.find(d=>d.k===to).n.split(',')[0]+'. It will remember');
+  last=null;$('fix').hidden=true;S.focus=to;ls.s('s',S);draw()}
+function showFix(k){const o=taught().filter(x=>x!==k);if(!o.length)return;   // quick "wrong? tap the right one" chips under the circle
+  $('fix').innerHTML='<span>Wrong?</span>'+o.map(x=>`<button data-fx="${x}">${escH(DH.find(d=>d.k===x).n.split(',')[0])}</button>`).join('');
+  $('fix').hidden=false;clearTimeout(fixT);fixT=setTimeout(()=>{$('fix').hidden=true},8000)}
 function learn(k,part,ms){const L=TP[k]||(TP[k]=[]);const s={f:part,ms:Math.round(ms),u:1};L.push(s);
   const used=L.filter(x=>x.u);if(used.length>5)L.splice(L.indexOf(used[0]),1);saveTP();return s}
 function saveTP(){try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}}
 function unlearn(k,s){const L=TP[k];if(!L||!s)return;const i=L.indexOf(s);if(i>=0)L.splice(i,1);saveTP()}
 function loop(){
-  if(!on)return;raf=requestAnimationFrame(loop);
-  an.getFloatTimeDomainData(buf);const fv=feat();let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
+  if(!on)return;
+  const needF=!!tch||(S.mode==='auto'&&taught().length>0);   // voice analysis only when teaching or auto-detecting
+  an.getFloatTimeDomainData(buf);const fv=needF&&inV?feat():null;let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
   const k=1+(11-$('sens').value)*0.35;
   const on_=rms>floor*k*1.6+0.002,off_=rms<floor*k+0.0015;
-  if(!inV)floor=floor*0.995+rms*0.005;
-  $('lvl').firstChild.style.width=Math.min(100,rms*900)+'%';$('lvl').classList.toggle('v',inV);
+  if(!inV)floor=floor*0.99+rms*0.01;
+  if(++tick%3===0&&$('dim').hidden){$('lvl').firstChild.style.width=Math.min(100,rms*900)+'%';$('lvl').classList.toggle('v',inV)}
+  if(now-quiet>300000){stop();say('Stopped after 5 quiet minutes to save battery. Tap Start to continue.');return}
+  if(now-lastTouch>20000&&$('dim').hidden)$('dim').hidden=false;
+  if(on_)quiet=now;
   if(!inV&&on_){inV=true;vStart=now;lastV=now;frames=[]}
-  if(inV)frames.push({t:now,v:fv});
+  if(inV&&fv)frames.push({t:now,v:fv});
   if(inV){if(!off_)lastV=now;
     else if(now-lastV>+$('gap').value){inV=false;const len=lastV-vStart;
       const fr=frames.filter(x=>x.t<=lastV);frames=[];
       if(len>120){ if(cal){cal.push(len);heard('Heard '+cal.length+' of 5');if(cal.length>=5)endCal()}
         else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.round(len)});heard('Heard '+tch.l.length+' of 3');if(tch.l.length>=3)endTch()}
         else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b){const n=Math.max(1,Math.round(len/b.ms));
-          if(!b.sure&&b.k!==S.focus){heard('Not sure, counted as '+DH.find(d=>d.k===S.focus).n.split(',')[0]+'. Tap the right one to fix');last={k:S.focus,n,t:Date.now(),part:b.part,ms:len/n};add(n);return}
+          if(!b.sure&&b.k!==S.focus){heard('Not sure, counted as '+DH.find(d=>d.k===S.focus).n.split(',')[0]+'. Tap the right one to fix');last={k:S.focus,n,t:Date.now(),part:b.part,ms:len/n};add(n);showFix(S.focus);return}
           S.focus=b.k;heard('Heard: '+DH.find(d=>d.k===b.k).n.split(',')[0]);
-          const smp=b.sure&&n===1?learn(b.k,b.part,len):null;last={k:b.k,n,t:Date.now(),smp,part:b.part,ms:len/n};add(n)}else add(1)}
+          const smp=b.sure&&n===1?learn(b.k,b.part,len):null;last={k:b.k,n,t:Date.now(),smp,part:b.part,ms:len/n};add(n);showFix(b.k)}else add(1)}
         else{const dv=+$('dur').value,n=Math.max(1,Math.round(len/dv));
           if(n===1&&len>dv*.6&&len<dv*1.6){$('dur').value=Math.round(dv*.9+len*.1);ls.s('dur',$('dur').value)}   // follows your speed
           add(n)} }}}
@@ -339,13 +357,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){stop()
 let fbU=null,fbDoc=null,qT=0;
 const loadJs=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 const V='https://www.gstatic.com/firebasejs/10.14.1/';
-async function fbInit(){
+let fbOn=false;
+async function fbInit(force){
   if(!FB.apiKey)return;$('acctb').hidden=false;
+  if(fbOn||(!force&&!ls.g('fb',0)))return;fbOn=true;      // the sign-in code downloads only once someone uses it
   try{await loadJs(V+'firebase-app-compat.js');await loadJs(V+'firebase-auth-compat.js');await loadJs(V+'firebase-firestore-compat.js')}catch(e){$('acctb').textContent='☁ Offline';return}
   firebase.initializeApp(FB);
   firebase.auth().onAuthStateChanged(u=>{fbU=u;if(fbDoc){fbDoc();fbDoc=null}
     $('acout').hidden=!!u;$('acin').hidden=!u;$('awho').textContent=u?(u.email||u.displayName||'you'):'';
     if(u){const nm=(u.displayName||'').trim().split(/\s+/)[0]||ls.g('name','');ls.s('name',nm);$('anm2').value=nm;theme()}$('acctb').textContent=u?'☁ Synced':'☁ Sign in';
+    ls.s('fb',u?1:0);
     if(u){$('acct').hidden=true;fbDoc=ref().onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;pull(sn.data()||{})},()=>{});zq(0)}});
 }
 const ref=()=>firebase.firestore().collection('users').doc(fbU.uid);
@@ -356,16 +377,16 @@ function pull(r){
   for(const d of r.custom||[])if(!DH.find(x=>x.k===d.k)){CU.push(d);DH.push(d)}try{localStorage.setItem('zr.custom',JSON.stringify(CU))}catch(e){}
   const mine=RD[T.d]&&RD[T.d][DEV];if(mine>T.n){T.n=mine;H[T.d]=mine}       // same device after reinstall
   draw()}
-window.zq=(ms=2500)=>{if(!fbU)return;clearTimeout(qT);qT=setTimeout(push,ms)};
+window.zq=(ms=on?15000:2500)=>{if(!fbU)return;clearTimeout(qT);qT=setTimeout(push,ms)};
 function push(){if(!fbU)return;const days={};for(const d in H)days[d]={[DEV]:H[d]};
   ref().set({s:S,tg:tgs,custom:CU,days},{merge:true}).then(()=>{$('acctb').textContent='☁ Synced'}).catch(()=>{$('acctb').textContent='☁ Waiting'})}
 const aerr=e=>{$('aerr').textContent=e&&e.code?String(e.code).replace('auth/','').replace(/-/g,' '):(e&&e.message)||''};
-$('acctb').onclick=()=>{$('acct').hidden=!$('acct').hidden;$('aerr').textContent=''};
+$('acctb').onclick=()=>{$('acct').hidden=!$('acct').hidden;$('aerr').textContent='';fbInit(true)};
 $('aclose').onclick=()=>{$('acct').hidden=true};
-$('gsi').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(aerr);
-$('ain').onclick=()=>firebase.auth().signInWithEmailAndPassword($('aem').value.trim(),$('apw').value).catch(aerr);
+$('gsi').onclick=()=>!window.firebase?aerr({message:'Still loading, try again in a moment.'}):firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(aerr);
+$('ain').onclick=()=>!window.firebase?aerr({message:'Still loading, try again in a moment.'}):firebase.auth().signInWithEmailAndPassword($('aem').value.trim(),$('apw').value).catch(aerr);
 $('aup').onclick=()=>{const nm=$('anm').value.trim();if(!nm){$('aerr').textContent='Please type your name first.';return}
-  firebase.auth().createUserWithEmailAndPassword($('aem').value.trim(),$('apw').value).then(c=>c.user.updateProfile({displayName:nm}).then(()=>{ls.s('name',nm);$('anm2').value=nm;theme()})).catch(aerr)};
+  (window.firebase?firebase.auth():{createUserWithEmailAndPassword:()=>Promise.reject({message:'Still loading, try again in a moment.'})}).createUserWithEmailAndPassword($('aem').value.trim(),$('apw').value).then(c=>c.user.updateProfile({displayName:nm}).then(()=>{ls.s('name',nm);$('anm2').value=nm;theme()})).catch(aerr)};
 $('asave').onclick=()=>{const nm=$('anm2').value.trim();if(!nm||!fbU)return;fbU.updateProfile({displayName:nm}).then(()=>{ls.s('name',nm);theme();$('aerr').textContent='Saved.'}).catch(aerr)};
 $('aout').onclick=()=>{firebase.auth().signOut();RD={};ls.s('name','');theme();draw()};
 addEventListener('online',()=>window.zq&&zq(0));
