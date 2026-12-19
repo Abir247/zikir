@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
   <button id="tch" class="btn" style="flex:1">🎙 Teach this zikir</button>
   <button id="cal" class="btn" style="flex:1">Teach my pace</button>
 </div>
-<p class="note"><b>Auto detect:</b> pick a zikir above, tap "Teach this zikir" and say it 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline.</p>
+<p class="note"><b>Auto detect:</b> pick a zikir above, tap "Teach this zikir" and say it 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline, and it keeps learning as you use it. If it picks the wrong one, tap the right zikir within a few seconds: the count moves there and it remembers.</p>
 <details>
 <summary>Fine-tune listening</summary>
 <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
@@ -145,7 +145,7 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
 <p class="note">"Teach my pace" sets the last one for you: say the zikir 5 times at your normal speed.</p>
 <div class="row"><button id="reset" class="btn">Start a new round</button></div>
 </details>
-<footer>Keep the screen on while you recite · tap the circle to add one</footer>
+<footer>Works offline once opened · keep the screen on while you recite</footer>
 </main>
 <script>
 {
@@ -224,11 +224,16 @@ const escH=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('chips').onclick=e=>{
   if(e.target.closest('#addz')){$('addf').hidden=false;$('zn').focus();return}
   const u=e.target.closest('[data-t]');if(u){const d=DH.find(x=>x.k===u.dataset.t);d.t=TG[(TG.indexOf(d.t)+1)%TG.length];tgs[d.k]=d.t;ls.s('tg',tgs);draw();return}
-  const b=e.target.closest('[data-k]');if(b){S.focus=b.dataset.k;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.mode='one';ls.s('s',S);draw();scrollTo({top:0,behavior:'smooth'})}};
+  const b=e.target.closest('[data-k]');
+  if(b&&last&&Date.now()-last.t<6000&&b.dataset.k!==last.k&&S.mode==='auto'){const to=b.dataset.k;
+    S.c[last.k]=Math.max(0,(S.c[last.k]||0)-last.n);S.c[to]=(S.c[to]||0)+last.n;unlearn(last.k,last.smp);
+    if(TP[to])learn(to,last.part,last.ms);heard('Fixed: moved to '+DH.find(d=>d.k===to).n.split(',')[0]+'. It will remember');
+    last=null;S.focus=to;ls.s('s',S);draw();return}
+  if(b){S.focus=b.dataset.k;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.mode='one';ls.s('s',S);draw();scrollTo({top:0,behavior:'smooth'})}};
 $('seg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.focus='sub';ls.s('s',S);say('');draw()};
 $('zsave').onclick=()=>{const n=$('zn').value.trim();if(!n)return;const d={k:'c'+Date.now(),n,a:$('za').value.trim(),t:+$('zt').value||100};CU.push(d);DH.push(d);localStorage.setItem('zr.custom',JSON.stringify(CU));S.focus=d.k;ls.s('s',S);$('zn').value=$('za').value='';$('addf').hidden=true;draw()};
 $('zcancel').onclick=()=>{$('addf').hidden=true};
-$('ring').onclick=()=>{wake();add(1)};$('plus').onclick=()=>{wake();add(1)};$('undo').onclick=()=>add(-1);
+$('ring').onclick=()=>{wake();add(1)};$('plus').onclick=()=>{wake();add(1)};$('undo').onclick=()=>{if(last&&Date.now()-last.t<6000){unlearn(last.k,last.smp);last=null}add(-1)};
 $('reset').onclick=()=>{S.c={};S.focus=S.mode==='seq'?'sub':S.focus;ls.s('s',S);say('New round. Bismillah.');draw()};
 for(const id of['sens','gap','dur'])$(id).oninput=()=>{ls.s(id,$(id).value);draw()};
 function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
@@ -255,10 +260,18 @@ function norm(fr){ // resample to 40 frames, remove each band's mean (mic, room,
   for(let b=0;b<NB;b++){let m=0;for(const r of o)m+=r[b];m/=N;for(const r of o)r[b]=+(r[b]-m).toFixed(2)}return o}
 function dtw(a,b){const N=a.length,W=10,D=[];for(let i=0;i<=N;i++)D.push(new Float64Array(N+1).fill(Infinity));D[0][0]=0;
   for(let i=1;i<=N;i++)for(let j=Math.max(1,i-W);j<=Math.min(N,i+W);j++){let c=0;for(let k=0;k<NB;k++){const d=a[i-1][k]-b[j-1][k];c+=d*d}D[i][j]=Math.sqrt(c)+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1])}return D[N][N]/N}
-function classify(fr){ // compare the start of the phrase with each taught zikir
-  let best=null;for(const k of taught())for(const t of TP[k]){
-    const part=norm(fr.filter(x=>x.t-fr[0].t<=t.ms*1.1).map(x=>x.v));if(!part)continue;const d=dtw(part,t.f);if(!best||d<best.d)best={k,d,ms:t.ms}}
-  return best}
+function classify(fr){ // best match per zikir; prefer staying on the current one when it's close
+  const per={};for(const k of taught())for(const t of TP[k]){if(!t.f)continue;
+    const part=norm(fr.filter(x=>x.t-fr[0].t<=t.ms*1.1).map(x=>x.v));if(!part)continue;const d=dtw(part,t.f);if(!per[k]||d<per[k].d)per[k]={k,d,ms:t.ms,part}}
+  const r=Object.values(per).sort((a,b)=>a.d-b.d);if(!r.length)return null;let b=r[0];
+  const cur=per[S.focus];if(cur&&cur!==b&&cur.d<=b.d*1.1)b=cur;     // continuity: people repeat the same zikir
+  const second=r.find(x=>x!==b);b.sure=!second||b.d<second.d*0.85;return b}
+// learning from use: keep the 3 taught samples, plus up to 5 recent confident ones
+let last=null;
+function learn(k,part,ms){const L=TP[k]||(TP[k]=[]);const s={f:part,ms:Math.round(ms),u:1};L.push(s);
+  const used=L.filter(x=>x.u);if(used.length>5)L.splice(L.indexOf(used[0]),1);saveTP();return s}
+function saveTP(){try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}}
+function unlearn(k,s){const L=TP[k];if(!L||!s)return;const i=L.indexOf(s);if(i>=0)L.splice(i,1);saveTP()}
 function loop(){
   if(!on)return;raf=requestAnimationFrame(loop);
   an.getFloatTimeDomainData(buf);const fv=feat();let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
@@ -273,8 +286,13 @@ function loop(){
       const fr=frames.filter(x=>x.t<=lastV);frames=[];
       if(len>120){ if(cal){cal.push(len);heard('Heard '+cal.length+' of 5');if(cal.length>=5)endCal()}
         else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.round(len)});heard('Heard '+tch.l.length+' of 3');if(tch.l.length>=3)endTch()}
-        else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b){S.focus=b.k;heard('Heard: '+DH.find(d=>d.k===b.k).n.split(',')[0]);add(Math.max(1,Math.round(len/b.ms)))}else add(1)}
-        else add(Math.max(1,Math.round(len/$('dur').value))) }}}
+        else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b){const n=Math.max(1,Math.round(len/b.ms));
+          if(!b.sure&&b.k!==S.focus){heard('Not sure, counted as '+DH.find(d=>d.k===S.focus).n.split(',')[0]+'. Tap the right one to fix');last={k:S.focus,n,t:Date.now(),part:b.part,ms:len/n};add(n);return}
+          S.focus=b.k;heard('Heard: '+DH.find(d=>d.k===b.k).n.split(',')[0]);
+          const smp=b.sure&&n===1?learn(b.k,b.part,len):null;last={k:b.k,n,t:Date.now(),smp,part:b.part,ms:len/n};add(n)}else add(1)}
+        else{const dv=+$('dur').value,n=Math.max(1,Math.round(len/dv));
+          if(n===1&&len>dv*.6&&len<dv*1.6){$('dur').value=Math.round(dv*.9+len*.1);ls.s('dur',$('dur').value)}   // follows your speed
+          add(n)} }}}
 }
 async function ask(){
   wake();const pi=$('pinfo');
@@ -288,7 +306,7 @@ try{navigator.permissions&&navigator.permissions.query({name:'microphone'}).then
 $('go').onclick=()=>on?stop():start();
 $('cal').onclick=async()=>{if(!on)await start();if(!on)return;tch=null;cal=[];say('Say the zikir 5 times, with a short pause after each.')};
 $('tch').onclick=async()=>{if(!on)await start();if(!on)return;cal=null;const D=DH.find(d=>d.k===S.focus);tch={k:D.k,l:[]};scrollTo({top:0,behavior:'smooth'});say('Say “'+D.n.split(',')[0]+'” 3 times, with a short pause after each.')};
-function endTch(){const D=DH.find(d=>d.k===tch.k);TP[tch.k]=tch.l;tch=null;try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}
+function endTch(){const D=DH.find(d=>d.k===tch.k);TP[tch.k]=tch.l;tch=null;saveTP();
   const n=taught().length;if(n>=2&&S.mode!=='auto'){S.mode='auto';ls.s('s',S)}
   say('Learned '+D.n.split(',')[0]+'. '+(n<2?'Now pick another zikir and teach it too.':'Auto detect is on with '+n+' zikr.'));draw()}
 function endCal(){const a=cal.slice().sort((x,y)=>x-y),m=a[2];cal=null;$('dur').value=Math.round(Math.min(2500,Math.max(300,m))/50)*50;ls.s('dur',$('dur').value);draw();say('Got your pace: '+(m/1000).toFixed(2)+' s per phrase.')}
