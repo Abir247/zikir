@@ -2,77 +2,150 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0e1719">
-<title>Zikir rhythm counter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1d1f">
+<title>Zikir</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e1719);--pane:light-dark(#fff,#162326);--ink:light-dark(#14211f,#e9efec);--mute:light-dark(#5b6b68,#93a6a2);--deep:light-dark(#0d5c63,#5fb3b3);--acc:light-dark(#c8553d,#f08a6c);--line:light-dark(#e3ded3,#243538);--track:light-dark(#e6e1d6,#22363a)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
-h1{font-size:30px;margin:4px 0}
-.sub{color:var(--mute);font-size:14px;margin:0}
-.ar{font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
-#ring{display:block;position:relative;width:min(78vw,320px);aspect-ratio:1;margin:16px auto 8px;border:0;background:none;padding:0;color:inherit;border-radius:50%;-webkit-tap-highlight-color:transparent}
-#ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-#ring circle{fill:none;stroke-width:9}#trk{stroke:var(--track)}#arc{stroke:var(--deep);stroke-linecap:round;transition:stroke-dashoffset .3s}
-#rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-#rar{font-size:30px;line-height:1.3}#rn{font-size:76px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}#rof{color:var(--mute);font-size:14px}
-#lvl{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin:8px 0}#lvl i{display:block;height:100%;width:0;background:var(--deep)}
-#lvl.v i{background:var(--acc)}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
-button,select{font:inherit;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--pane);color:var(--ink);padding:0 18px}
-#go{background:var(--deep);color:light-dark(#fff,#0e1719);border:0;font-weight:700;padding:0 28px}#go.on{background:var(--acc)}
-#msg{text-align:center;font-size:14px;color:var(--acc);min-height:20px;margin:4px 0}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
-.chips button{border-radius:14px;text-align:start;padding:8px 12px;display:grid}
-.chips button.f{box-shadow:0 0 0 2px var(--deep) inset}
-.chips small{color:var(--mute)}
-details{margin-top:18px;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin:8px 0}
-input[type=range]{flex:1}
-p.note{color:var(--mute);font-size:13px}
+/* three calm themes, chosen by the time of day */
+body{--bg:#0f1d1f;--bg2:#13282b;--pane:rgba(255,255,255,.045);--ink:#eef3ef;--mute:#93a8a3;--deep:#6cc3b5;--gold:#d9b46a;--acc:#ef9a7a;--line:rgba(255,255,255,.09);--track:rgba(255,255,255,.08)}
+body[data-t=dawn]{--bg:#f6efe4;--bg2:#efe3d0;--pane:rgba(255,255,255,.6);--ink:#2a2622;--mute:#7c7166;--deep:#2f7d74;--gold:#b08431;--acc:#c8603f;--line:rgba(60,40,20,.12);--track:rgba(60,40,20,.09)}
+body[data-t=day]{--bg:#eef3f0;--bg2:#e1ebe6;--pane:rgba(255,255,255,.7);--ink:#16231f;--mute:#5d706a;--deep:#13695f;--gold:#a57b2c;--acc:#c8553d;--line:rgba(10,40,30,.1);--track:rgba(10,40,30,.08)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;background:radial-gradient(120% 70% at 50% 0%,var(--bg2),var(--bg) 70%) fixed;transition:background .6s}
+main{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px 48px}
+.ar{font-family:Amiri,"Noto Naskh Arabic",serif;direction:rtl}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:30px;font-weight:600;letter-spacing:.5px}
+.pills{display:flex;gap:6px}
+.pill{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--pane);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.pill b{color:var(--ink)}
+#greet{color:var(--mute);font-size:14px;margin:2px 0 0}
+#sugg{margin-top:10px;width:100%;text-align:start;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--pane);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+#sugg i{font-style:normal;color:var(--gold);font-size:18px}
+#sugg small{display:block;color:var(--mute)}
+
+#ring{display:block;position:relative;width:min(80vw,330px);aspect-ratio:1;margin:18px auto 6px;border:0;background:none;padding:0;color:inherit;border-radius:50%;cursor:pointer}
+#ring svg{position:absolute;inset:0;width:100%;height:100%}
+#pat{opacity:.13;color:var(--gold)}
+#prog{transform:rotate(-90deg)}
+#prog circle{fill:none;stroke-width:5}#trk{stroke:var(--track)}#arc{stroke:url(#gr);stroke-linecap:round;transition:stroke-dashoffset .35s ease}
+#rin{position:absolute;inset:12%;border-radius:50%;display:grid;place-content:center;text-align:center;padding:0 6%;background:radial-gradient(circle,var(--pane),transparent 72%)}
+#rar{font-size:32px;line-height:1.35;color:var(--gold)}
+#rn{font-size:84px;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+#rof{color:var(--mute);font-size:13px;letter-spacing:.3px}
+#ring.pulse #rin{animation:pl .35s ease}
+@keyframes pl{40%{transform:scale(1.04)}}
+#ring:focus-visible{outline:2px solid var(--deep);outline-offset:4px}
+
+#heard{text-align:center;min-height:24px;font-size:14px;color:var(--deep);margin:2px 0;transition:opacity .4s}
+#lvl{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin:6px auto 12px;width:60%}#lvl i{display:block;height:100%;width:0;background:var(--deep);transition:width .08s}#lvl.v i{background:var(--gold)}
+.row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.btn{min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--pane);padding:0 18px;backdrop-filter:blur(6px)}
+#go{background:var(--deep);color:var(--bg);border:0;font-weight:600;padding:0 30px;min-width:200px;box-shadow:0 6px 24px -8px var(--deep)}
+#go.on{background:var(--acc);box-shadow:0 6px 24px -8px var(--acc)}
+.ic{width:48px;padding:0;font-size:20px}
+#msg{text-align:center;font-size:14px;color:var(--acc);min-height:22px;margin:10px 0 0}
+
+.seg{display:flex;background:var(--pane);border:1px solid var(--line);border-radius:999px;padding:4px;margin:18px 0 4px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;min-height:40px;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--deep);color:var(--bg);font-weight:600}
+#modeh{font-size:12.5px;color:var(--mute);text-align:center;margin:2px 0 0;min-height:18px}
+
+h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute);font-weight:600;margin:26px 2px 10px}
+.list{display:grid;gap:8px}
+.z{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:start;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--pane);position:relative;overflow:hidden}
+.z.f{border-color:var(--deep);box-shadow:0 0 0 1px var(--deep) inset}
+.z .n{font-size:15px}.z .a{font-size:18px;color:var(--gold);grid-row:span 2;align-self:center;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.z small{color:var(--mute);font-size:12.5px}
+.z u{text-decoration:none;border-bottom:1px dashed var(--mute)}
+.z .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--deep);opacity:.7}
+.z .mic{color:var(--deep)}
+
+.week{display:flex;align-items:flex-end;gap:8px;height:90px;padding:10px 14px 6px;border-radius:16px;background:var(--pane);border:1px solid var(--line)}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.week i{display:block;width:100%;max-width:26px;border-radius:6px 6px 3px 3px;background:var(--deep);opacity:.85;min-height:3px}
+.week div.t i{background:var(--gold)}
+.week span{font-size:11px;color:var(--mute)}
+
+details{margin-top:12px;background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+summary{cursor:pointer;color:var(--mute);font-size:14px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin:10px 0}
+input[type=range]{flex:1;accent-color:var(--deep)}
+input[type=text],select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--pane);color:var(--ink);flex:1}
+p.note{color:var(--mute);font-size:13px;margin:8px 0}
+#perm{background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 0;text-align:center}
+#addf{margin-top:10px;background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:26px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <main>
-<h1>Zikir</h1>
-<p class="sub">Counts each phrase by the rhythm of your voice, in any language, even softly. Nothing is recorded or sent anywhere.</p>
+<header>
+  <div><h1 class="serif">Zikir</h1><p id="greet"></p></div>
+  <div class="pills"><span class="pill">Today <b id="today">0</b></span><span class="pill" id="strk" hidden>🔥 <b id="strkn">0</b></span></div>
+</header>
+<button id="sugg" hidden></button>
 
-<div id="perm" style="background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;text-align:center"><p style="margin:0 0 8px">This app needs your microphone to hear your zikir.</p><button id="allow" style="background:var(--deep);color:#fff;border:0;font-weight:700">Allow microphone</button><p id="pinfo" class="note" style="margin:8px 0 0"></p></div>
+<div id="perm"><p style="margin:0 0 10px">Zikir listens through your microphone to count for you. Nothing is recorded or sent anywhere.</p><button id="allow" class="btn" style="background:var(--deep);color:var(--bg);border:0;font-weight:600">Allow microphone</button><p id="pinfo" class="note"></p></div>
+
 <button id="ring" aria-label="Tap to count one">
-  <svg viewBox="0 0 100 100" aria-hidden="true"><circle id="trk" cx="50" cy="50" r="44"/><circle id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg>
+  <svg id="pat" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".35">
+    <rect x="22" y="22" width="56" height="56"/><rect x="22" y="22" width="56" height="56" transform="rotate(45 50 50)"/>
+    <circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="49"/></g></svg>
+  <svg id="prog" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--deep)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs>
+    <circle id="trk" cx="50" cy="50" r="46"/><circle id="arc" cx="50" cy="50" r="46" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg>
   <span id="rin"><span id="rar" class="ar"></span><span id="rn">0</span><span id="rof"></span></span>
 </button>
+<p id="heard"></p>
 <div id="lvl"><i></i></div>
 <div class="row">
-  <button id="go">Start listening</button>
-  <button id="cal">Teach my pace</button>
-  <button id="tch">Teach this zikr by voice</button>
+  <button id="undo" class="btn ic" aria-label="Minus one">−</button>
+  <button id="go" class="btn">Start listening</button>
+  <button id="plus" class="btn ic" aria-label="Plus one">+</button>
 </div>
-<div class="row"><button id="undo">−1</button><button id="plus">+1</button><button id="reset">New round</button></div>
 <p id="msg"></p>
 
-<div class="row"><label>Mode <select id="mode"><option value="seq">After salah: 33 · 33 · 34</option><option value="one">One zikir</option><option value="auto">Auto: detect which zikir</option></select></label></div>
-<div class="chips" id="chips"></div>
-<div id="addf" hidden style="margin-top:10px;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px">
-<label>Name <input id="zn" placeholder="e.g. Ya Rahman" style="flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line)"></label>
-<label>Arabic (optional) <input id="za" dir="rtl" style="flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line)"></label>
-<label>Target <select id="zt"><option>33</option><option selected>100</option><option>500</option><option>1000</option></select></label>
-<div class="row"><button id="zsave">Add</button><button id="zcancel">Cancel</button></div></div>
+<div class="seg" role="tablist" id="seg">
+  <button data-m="seq">After salah</button><button data-m="one">One zikir</button><button data-m="auto">Auto detect</button>
+</div>
+<p id="modeh"></p>
 
+<h2>Your zikr</h2>
+<div class="list" id="chips"></div>
+<div id="addf" hidden>
+<label>Name <input type="text" id="zn" placeholder="e.g. Ya Rahman"></label>
+<label>Arabic <input type="text" id="za" dir="rtl" placeholder="optional"></label>
+<label>Target <select id="zt"><option>33</option><option selected>100</option><option>500</option><option>1000</option></select></label>
+<div class="row"><button id="zsave" class="btn">Add</button><button id="zcancel" class="btn">Cancel</button></div></div>
+
+<h2>This week</h2>
+<div class="week" id="week"></div>
+
+<h2>Teach &amp; tune</h2>
+<div class="row" style="justify-content:stretch">
+  <button id="tch" class="btn" style="flex:1">🎙 Teach this zikir</button>
+  <button id="cal" class="btn" style="flex:1">Teach my pace</button>
+</div>
+<p class="note"><b>Auto detect:</b> pick a zikir above, tap "Teach this zikir" and say it 3 times. Teach each one you use (at least 2). Then every phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline.</p>
 <details>
 <summary>Fine-tune listening</summary>
 <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
 <label>Pause between phrases <input type="range" id="gap" min="80" max="600" step="20" value="220"><span id="gapv"></span></label>
 <label>One phrase lasts about <input type="range" id="dur" min="300" max="2500" step="50" value="900"><span id="durv"></span></label>
-<p class="note"><b>Auto mode:</b> pick a zikir, press "Teach this zikr by voice" and say it 3 times. Do this for each zikir you use (at least 2). Then choose Mode → Auto, and each phrase is counted under the zikir it sounds closest to. It learns your own voice, so it works in any accent, offline.</p>
-<p class="note">"Teach my pace" sets the last one for you: press it, then say the zikir 5 times at your normal speed. If you recite without pausing, it divides a long stretch of voice by your pace, so keep a steady rhythm.</p>
+<p class="note">"Teach my pace" sets the last one for you: say the zikir 5 times at your normal speed.</p>
+<div class="row"><button id="reset" class="btn">Start a new round</button></div>
 </details>
-<p class="note">Today: <b id="today">0</b> · Keep the screen on while you recite.</p>
+<footer>Keep the screen on while you recite · tap the circle to add one</footer>
 </main>
 <script>
 {
@@ -89,111 +162,138 @@ const DH=[{k:'sub',n:'SubhanAllah',a:'سُبْحَانَ ٱللَّٰهِ',t:33}
 const CU=(()=>{try{return JSON.parse(localStorage.getItem('zr.custom'))||[]}catch(e){return[]}})();DH.push(...CU);
 const TG=[33,34,100,500,1000];const tgs=(()=>{try{return JSON.parse(localStorage.getItem('zr.tg'))||{}}catch(e){return{}}})();for(const d of DH)if(tgs[d.k])d.t=tgs[d.k];
 const SEQ=['sub','ham','akb'];
-let TP=(()=>{try{return JSON.parse(localStorage.getItem('zr.tpl'))||{}}catch(e){return{}}})(); // k -> [{f:[[...]],ms}]
+let TP=(()=>{try{return JSON.parse(localStorage.getItem('zr.tpl'))||{}}catch(e){return{}}})(); // k -> [{f,ms}]
 const $=i=>document.getElementById(i);
 const ls={g(k,d){try{const v=localStorage.getItem('zr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem('zr.'+k,JSON.stringify(v))}catch(e){}}};
-const ymd=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const ymd=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 let S=ls.g('s',{focus:'sub',c:{},mode:'seq'});
 let T=ls.g('t',{d:ymd(),n:0});if(T.d!==ymd())T={d:ymd(),n:0};
+let H=ls.g('h',{});H[T.d]=T.n;                       // daily totals, kept 60 days
 for(const id of['sens','gap','dur'])$(id).value=ls.g(id,$(id).value);
-$('mode').value=S.mode;
+const taught=()=>Object.keys(TP).filter(k=>DH.find(d=>d.k===k));
+
+// theme and greeting by time of day
+function theme(){const h=new Date().getHours();document.body.dataset.t=h>=5&&h<10?'dawn':h>=10&&h<17?'day':'night';
+  $('greet').textContent=h<5?'Peaceful night':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim()}
+// a gentle suggestion that fits the moment
+function suggest(){const h=new Date().getHours(),b=$('sugg');let k,why;
+  if((S.c.sub||0)+(S.c.ham||0)+(S.c.akb||0)>0&&(S.c.akb||0)<34){b.hidden=true;return}
+  if(h>=4&&h<11){k='swb';why='Morning · 100 times a day (Bukhari 6405)'}
+  else if(h>=15&&h<20){k='ist';why='Evening · seek forgiveness'}
+  else if(h>=20||h<4){k='hwl';why='Before sleep · a treasure of Paradise (Bukhari 6384)'}
+  else {b.hidden=true;return}
+  const D=DH.find(d=>d.k===k);if((S.c[k]||0)>=D.t||S.focus===k){b.hidden=true;return}
+  b.hidden=false;b.innerHTML=`<i>✦</i><span>${escH(D.n)}<small>${why}</small></span>`;b.onclick=()=>{S.focus=k;if(S.mode==='seq')S.mode='one';ls.s('s',S);draw()}}
 
 let ac=null;
-function tone(f,len,vol){if(!ac)return;try{const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05)}catch(e){}}
+function tone(f,len,vol){if(!ac)return;try{const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05)}catch(e){}}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 function add(n){
   if(!n)return;const D=DH.find(d=>d.k===S.focus),before=S.c[D.k]||0;
-  S.c[D.k]=Math.max(0,before+n);T.n=Math.max(0,T.n+n);
-  if(n>0){buzz(25);
-    if(Math.floor(before/D.t)<Math.floor(S.c[D.k]/D.t)){tone(784,1.2,.2);setTimeout(()=>tone(1046,1.2,.18),180);buzz([150,80,150]);
+  S.c[D.k]=Math.max(0,before+n);T.n=Math.max(0,T.n+n);H[T.d]=T.n;
+  if(n>0){buzz(20);const r=$('ring');r.classList.remove('pulse');void r.offsetWidth;r.classList.add('pulse');
+    if(Math.floor(before/D.t)<Math.floor(S.c[D.k]/D.t)){tone(659,1.4,.16);setTimeout(()=>tone(988,1.6,.13),200);buzz([120,80,120]);
       const i=SEQ.indexOf(D.k);
       if(S.mode==='seq'&&i>=0){if(i<2){S.focus=SEQ[i+1];say(D.n+' done. Now '+DH.find(d=>d.k===S.focus).n+'.')}else say('Tasbih complete. May Allah accept it.')}
-      else say(D.n+' '+D.t+' done.')}}
-  ls.s('s',S);ls.s('t',T);draw();
+      else say(D.n+' × '+D.t+' complete. May Allah accept it.')}}
+  ls.s('s',S);ls.s('t',T);saveH();draw();
 }
+function saveH(){const keys=Object.keys(H).sort((a,b)=>new Date(a)-new Date(b));while(keys.length>60)delete H[keys.shift()];ls.s('h',H)}
+function streak(){let n=0;const d=new Date();if(!(H[ymd(d)]>0))d.setDate(d.getDate()-1);while(H[ymd(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
+const MH={seq:'SubhanAllah 33 · Alhamdulillah 33 · Allahu Akbar 34, moves on by itself',one:'Everything you say counts for the zikir you picked',auto:''};
 function draw(){
-  const D=DH.find(d=>d.k===S.focus),n=S.c[D.k]||0;
-  $('rar').textContent=D.a||D.n;$('rar').style.fontSize=(D.a||D.n).length>40?'17px':(D.a||D.n).length>22?'22px':'';$('rn').textContent=n;$('rof').textContent=n>=D.t?'done · keep going':'of '+D.t;
-  $('arc').style.strokeDashoffset=276.46*(1-Math.min(1,n/D.t));
-  $('chips').innerHTML=DH.map(d=>`<button data-k="${d.k}" class="${d.k===S.focus?'f':''}"><span>${escH(d.n)}</span><small>${S.c[d.k]||0} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · 🎙 taught':''}</small></button>`).join('')+'<button id="addz"><span>+ Add your own</span><small>Any zikir or dua</small></button>';
-  $('today').textContent=T.n;$('gapv').textContent=$('gap').value+' ms';$('durv').textContent=($('dur').value/1000).toFixed(2)+' s';
+  const D=DH.find(d=>d.k===S.focus)||DH[0],n=S.c[D.k]||0,lab=D.a||D.n;
+  $('rar').textContent=lab;$('rar').style.fontSize=lab.length>40?'17px':lab.length>22?'22px':'';
+  $('rn').textContent=n;$('rof').textContent=n>=D.t?'complete · keep going':(D.a?D.n.split(',')[0]+' · ':'')+'of '+D.t;
+  $('arc').style.strokeDashoffset=289.03*(1-Math.min(1,n/D.t));
+  for(const b of $('seg').children)b.classList.toggle('on',b.dataset.m===S.mode);
+  const tn=taught().length;
+  $('modeh').textContent=S.mode==='auto'?(tn<2?'Teach at least 2 zikr below first ('+tn+' taught so far)':'Listening for '+tn+' taught zikr · it switches by itself'):MH[S.mode];
+  $('chips').innerHTML=DH.map(d=>{const c=S.c[d.k]||0;return `<button class="z ${d.k===S.focus?'f':''}" data-k="${d.k}"><span class="n">${escH(d.n.length>48?d.n.slice(0,46)+'…':d.n)}</span><span class="a ar">${escH(d.a||'')}</span><small>${c} / <u data-t="${d.k}">${d.t}</u>${d.s?' · '+d.s:''}${TP[d.k]?' · <span class="mic">🎙 taught</span>':''}</small><i class="bar" style="width:${Math.min(100,c/d.t*100)}%"></i></button>`}).join('')+'<button class="z" id="addz"><span class="n">+ Add your own</span><small>Any zikir or dua</small></button>';
+  $('today').textContent=T.n;const sk=streak();$('strk').hidden=sk<2;$('strkn').textContent=sk;
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}const mx=Math.max(33,...days.map(d=>H[ymd(d)]||0));
+  $('week').innerHTML=days.map((d,i)=>`<div class="${i==6?'t':''}" title="${H[ymd(d)]||0}"><i style="height:${(H[ymd(d)]||0)/mx*62}px"></i><span>${'SMTWTFS'[d.getDay()]}</span></div>`).join('');
+  $('gapv').textContent=$('gap').value+' ms';$('durv').textContent=($('dur').value/1000).toFixed(2)+' s';
+  suggest();
 }
 function say(t){$('msg').textContent=t||''}
+let hT=0;function heard(t){const h=$('heard');h.textContent=t;h.style.opacity=1;clearTimeout(hT);hT=setTimeout(()=>h.style.opacity=0,2200)}
 const escH=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('chips').onclick=e=>{
   if(e.target.closest('#addz')){$('addf').hidden=false;$('zn').focus();return}
   const u=e.target.closest('[data-t]');if(u){const d=DH.find(x=>x.k===u.dataset.t);d.t=TG[(TG.indexOf(d.t)+1)%TG.length];tgs[d.k]=d.t;ls.s('tg',tgs);draw();return}
-  const b=e.target.closest('[data-k]');if(b){S.focus=b.dataset.k;ls.s('s',S);draw();scrollTo({top:0,behavior:'smooth'})}};
+  const b=e.target.closest('[data-k]');if(b){S.focus=b.dataset.k;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.mode='one';ls.s('s',S);draw();scrollTo({top:0,behavior:'smooth'})}};
+$('seg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;if(S.mode==='seq'&&!SEQ.includes(S.focus))S.focus='sub';ls.s('s',S);say('');draw()};
 $('zsave').onclick=()=>{const n=$('zn').value.trim();if(!n)return;const d={k:'c'+Date.now(),n,a:$('za').value.trim(),t:+$('zt').value||100};CU.push(d);DH.push(d);localStorage.setItem('zr.custom',JSON.stringify(CU));S.focus=d.k;ls.s('s',S);$('zn').value=$('za').value='';$('addf').hidden=true;draw()};
 $('zcancel').onclick=()=>{$('addf').hidden=true};
 $('ring').onclick=()=>{wake();add(1)};$('plus').onclick=()=>{wake();add(1)};$('undo').onclick=()=>add(-1);
-$('reset').onclick=()=>{S.c={};S.focus=S.mode==='seq'?'sub':S.focus;ls.s('s',S);say('');draw()};
-$('mode').onchange=()=>{S.mode=$('mode').value;ls.s('s',S)};
+$('reset').onclick=()=>{S.c={};S.focus=S.mode==='seq'?'sub':S.focus;ls.s('s',S);say('New round. Bismillah.');draw()};
 for(const id of['sens','gap','dur'])$(id).oninput=()=>{ls.s(id,$(id).value);draw()};
 function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
 
-// voice activity: a stretch of voice ended by a pause counts as round(length / phrase length), at least 1
+// listening: a stretch of voice ended by a pause is one phrase
 let st=null,an=null,raf=0,on=false,wl=null,floor=0.004,inV=false,vStart=0,lastV=0,cal=null;
 async function start(){
   wake();
   if(!await ask())return;
   const src=ac.createMediaStreamSource(st);an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
-  on=true;$('go').classList.add('on');$('go').textContent='Stop listening';say('Listening… recite at your normal pace.');
+  on=true;$('go').classList.add('on');$('go').textContent='Stop';say('');heard('Listening… recite at your normal pace');
   try{wl=await navigator.wakeLock.request('screen')}catch(e){}
   loop();
 }
-function stop(){on=false;cancelAnimationFrame(raf);try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false}
+function stop(){on=false;cancelAnimationFrame(raf);try{st.getTracks().forEach(t=>t.stop())}catch(e){}try{wl&&wl.release()}catch(e){}st=an=null;bands=null;$('go').classList.remove('on');$('go').textContent='Start listening';$('lvl').firstChild.style.width=0;inV=false;tch=null;cal=null}
 const buf=new Float32Array(1024);let fb=null,frames=[],tch=null;
 const NB=16;let bands=null;
 function feat(){ // log energy in 16 log-spaced bands, 100 Hz to 5 kHz
   if(!fb)fb=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(fb);
   if(!bands){const hz=ac.sampleRate/an.fftSize;bands=[];for(let i=0;i<=NB;i++)bands.push(Math.max(1,Math.round(100*Math.pow(50,i/NB)/hz)))}
   const v=[];for(let b=0;b<NB;b++){let e=1e-10;for(let j=bands[b];j<Math.max(bands[b]+1,bands[b+1]);j++)e+=Math.pow(10,fb[j]/10);v.push(Math.log(e))}return v}
-function norm(fr){ // resample to 40 frames, remove each band's mean (mic/room/loudness)
+function norm(fr){ // resample to 40 frames, remove each band's mean (mic, room, loudness)
   if(!fr.length)return null;const N=40,o=[];for(let i=0;i<N;i++)o.push(fr[Math.min(fr.length-1,Math.floor(i*fr.length/N))].slice());
   for(let b=0;b<NB;b++){let m=0;for(const r of o)m+=r[b];m/=N;for(const r of o)r[b]=+(r[b]-m).toFixed(2)}return o}
 function dtw(a,b){const N=a.length,W=10,D=[];for(let i=0;i<=N;i++)D.push(new Float64Array(N+1).fill(Infinity));D[0][0]=0;
   for(let i=1;i<=N;i++)for(let j=Math.max(1,i-W);j<=Math.min(N,i+W);j++){let c=0;for(let k=0;k<NB;k++){const d=a[i-1][k]-b[j-1][k];c+=d*d}D[i][j]=Math.sqrt(c)+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1])}return D[N][N]/N}
-function classify(fr,len){ // compare the start of the burst with each taught zikir
-  let best=null;for(const k in TP){if(!DH.find(d=>d.k===k))continue;for(const t of TP[k]){
-    const part=norm(fr.filter(x=>x.t-fr[0].t<=t.ms*1.1).map(x=>x.v));if(!part)continue;const d=dtw(part,t.f);if(!best||d<best.d)best={k,d,ms:t.ms}}}
+function classify(fr){ // compare the start of the phrase with each taught zikir
+  let best=null;for(const k of taught())for(const t of TP[k]){
+    const part=norm(fr.filter(x=>x.t-fr[0].t<=t.ms*1.1).map(x=>x.v));if(!part)continue;const d=dtw(part,t.f);if(!best||d<best.d)best={k,d,ms:t.ms}}
   return best}
 function loop(){
   if(!on)return;raf=requestAnimationFrame(loop);
   an.getFloatTimeDomainData(buf);const fv=feat();let s=0;for(const x of buf)s+=x*x;const rms=Math.sqrt(s/buf.length),now=performance.now();
-  const k=1+(11-$('sens').value)*0.35;          // threshold above the noise floor
+  const k=1+(11-$('sens').value)*0.35;
   const on_=rms>floor*k*1.6+0.002,off_=rms<floor*k+0.0015;
-  if(!inV)floor=floor*0.995+rms*0.005;           // learn room noise only in silence
+  if(!inV)floor=floor*0.995+rms*0.005;
   $('lvl').firstChild.style.width=Math.min(100,rms*900)+'%';$('lvl').classList.toggle('v',inV);
   if(!inV&&on_){inV=true;vStart=now;lastV=now;frames=[]}
   if(inV)frames.push({t:now,v:fv});
-  else if(inV){if(!off_)lastV=now;
+  if(inV){if(!off_)lastV=now;
     else if(now-lastV>+$('gap').value){inV=false;const len=lastV-vStart;
       const fr=frames.filter(x=>x.t<=lastV);frames=[];
-      if(len>120){ if(cal){cal.push(len);say('Heard '+cal.length+' of 5…');if(cal.length>=5)endCal()}
-        else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.round(len)});say('Heard '+tch.l.length+' of 3…');if(tch.l.length>=3)endTch()}
-        else if(S.mode==='auto'&&Object.keys(TP).length){const b=classify(fr,len);if(b){if(b.k!==S.focus){S.focus=b.k;say('Heard '+DH.find(d=>d.k===b.k).n)}add(Math.max(1,Math.round(len/b.ms)))}else add(1)}
+      if(len>120){ if(cal){cal.push(len);heard('Heard '+cal.length+' of 5');if(cal.length>=5)endCal()}
+        else if(tch){tch.l.push({f:norm(fr.map(x=>x.v)),ms:Math.round(len)});heard('Heard '+tch.l.length+' of 3');if(tch.l.length>=3)endTch()}
+        else if(S.mode==='auto'&&taught().length){const b=classify(fr);if(b){S.focus=b.k;heard('Heard: '+DH.find(d=>d.k===b.k).n.split(',')[0]);add(Math.max(1,Math.round(len/b.ms)))}else add(1)}
         else add(Math.max(1,Math.round(len/$('dur').value))) }}}
 }
 async function ask(){
   wake();const pi=$('pinfo');
   if(st&&st.active){$('perm').hidden=true;return true}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){pi.textContent='This viewer cannot use the microphone ('+location.protocol.replace(':','')+(window.isSecureContext?'':', not secure')+'). Open the file in Chrome itself: type file:///sdcard/Download/zikir-rhythm.html in Chrome\'s address bar.';say('Microphone not available in this viewer.');return false}
-  if(location.protocol==='content:'){pi.textContent='Android opened this through a file viewer link (content://), which never gets the microphone. In Chrome\'s address bar type file:///sdcard/Download/ and tap zikir-rhythm.html in the list.';say('Open it the other way, see the box above.');return false}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){pi.textContent='This browser cannot use the microphone here. Open the page in Chrome (Android) or Safari (iPhone).';say('Microphone not available here.');return false}
   try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});$('perm').hidden=true;ls.s('ok',1);return true}
-  catch(e){const n=e&&e.name;pi.textContent=n==='NotAllowedError'?'The microphone was blocked. In Chrome tap the icon left of the address, then Permissions → Microphone → Allow, and reload. Also check Android Settings → Apps → Chrome → Permissions → Microphone.':n==='NotFoundError'?'No microphone was found.':'Could not open the microphone ('+(n||'error')+').';say('Microphone not allowed yet.');return false}
+  catch(e){const n=e&&e.name;pi.textContent=n==='NotAllowedError'?'The microphone was blocked. Tap the icon left of the address, allow the microphone, and reload. On Android also check Settings → Apps → Chrome → Permissions.':n==='NotFoundError'?'No microphone was found.':'Could not open the microphone ('+(n||'error')+').';say('Microphone not allowed yet.');return false}
 }
 $('allow').onclick=ask;
 try{navigator.permissions&&navigator.permissions.query({name:'microphone'}).then(r=>{if(r.state==='granted')$('perm').hidden=true}).catch(()=>{})}catch(e){}
 $('go').onclick=()=>on?stop():start();
 $('cal').onclick=async()=>{if(!on)await start();if(!on)return;tch=null;cal=[];say('Say the zikir 5 times, with a short pause after each.')};
-$('tch').onclick=async()=>{if(!on)await start();if(!on)return;cal=null;const D=DH.find(d=>d.k===S.focus);tch={k:D.k,l:[]};say('Say "'+D.n+'" 3 times, with a short pause after each.')};
-function endTch(){const D=DH.find(d=>d.k===tch.k);TP[tch.k]=tch.l;tch=null;try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}draw();
-  const n=Object.keys(TP).length;say('Learned '+D.n+'. '+(n<2?'Now pick another zikir and teach it too.':n+' zikir taught. Choose Mode → Auto to use them.'))}
-function endCal(){const a=cal.slice().sort((x,y)=>x-y),m=a[2];cal=null;$('dur').value=Math.round(Math.min(2500,Math.max(300,m))/50)*50;ls.s('dur',$('dur').value);draw();say('Got your pace: '+(m/1000).toFixed(2)+' s per phrase. Start reciting.')}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){stop();say('Paused when the screen was left. Tap Start to continue.')}});
-draw();
+$('tch').onclick=async()=>{if(!on)await start();if(!on)return;cal=null;const D=DH.find(d=>d.k===S.focus);tch={k:D.k,l:[]};scrollTo({top:0,behavior:'smooth'});say('Say “'+D.n.split(',')[0]+'” 3 times, with a short pause after each.')};
+function endTch(){const D=DH.find(d=>d.k===tch.k);TP[tch.k]=tch.l;tch=null;try{localStorage.setItem('zr.tpl',JSON.stringify(TP))}catch(e){}
+  const n=taught().length;if(n>=2&&S.mode!=='auto'){S.mode='auto';ls.s('s',S)}
+  say('Learned '+D.n.split(',')[0]+'. '+(n<2?'Now pick another zikir and teach it too.':'Auto detect is on with '+n+' zikr.'));draw()}
+function endCal(){const a=cal.slice().sort((x,y)=>x-y),m=a[2];cal=null;$('dur').value=Math.round(Math.min(2500,Math.max(300,m))/50)*50;ls.s('dur',$('dur').value);draw();say('Got your pace: '+(m/1000).toFixed(2)+' s per phrase.')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){stop();say('Paused when you left the screen. Tap Start to continue.')}else if(!document.hidden){theme();const d=ymd();if(T.d!==d){T={d,n:0};ls.s('t',T)}draw()}});
+theme();draw();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
